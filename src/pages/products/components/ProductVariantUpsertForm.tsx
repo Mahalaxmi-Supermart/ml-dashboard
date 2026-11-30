@@ -265,8 +265,10 @@ export function ProductVariantUpsertForm({
                         Attributes (optional)
                       </Typography>
                       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-                        Add any number of key/value rows. Keys must be non-empty to be saved. Example:
-                        key <code>weight</code>, value <code>20 kg</code>.
+                        Add any number of key/value rows. Keys must be non-empty to be saved.<br />
+                        Examples:<br />
+                        <code>Weight</code>: <code>20kg</code><br />
+                        <code>Height</code>: <code>100cm</code>
                       </Typography>
                       {fields.map((row, index) => (
                         <Grid

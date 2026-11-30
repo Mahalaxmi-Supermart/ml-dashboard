@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { config } from '../config'
 import { AUTH_TOKEN_STORAGE_KEY } from '../constants/authStorage'
+import { attach401TokenRefresh } from './axios401RefreshInterceptor'
 
 const dashboardAxiosInstance = axios.create({
   baseURL: config.dashboardApiBaseUrl,
@@ -21,5 +22,7 @@ dashboardAxiosInstance.interceptors.request.use((reqConfig) => {
   }
   return reqConfig
 })
+
+attach401TokenRefresh(dashboardAxiosInstance)
 
 export default dashboardAxiosInstance

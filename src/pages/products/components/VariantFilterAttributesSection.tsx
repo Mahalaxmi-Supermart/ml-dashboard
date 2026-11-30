@@ -24,6 +24,7 @@ import { Controller, useFieldArray, useForm } from 'react-hook-form'
 import type { CatalogueAttribute } from '../../../redux/services/attributesService'
 import { fetchAttributesList } from '../../../redux/services/attributesService'
 import {
+  deleteProductVariantAttributeMap,
   fetchProductVariantAttributeMaps,
   type ProductVariantAttributeMapDto,
 } from '../../../redux/services/productsService'
@@ -239,6 +240,8 @@ export const VariantFilterAttributesSection = forwardRef<
   const [mapsLoading, setMapsLoading] = useState(false)
   const [filterSavePending, setFilterSavePending] = useState(false)
   const [filterSaveError, setFilterSaveError] = useState<string | null>(null)
+  const [mapDeleteError, setMapDeleteError] = useState<string | null>(null)
+  const [deletingRowIndex, setDeletingRowIndex] = useState<number | null>(null)
 
   const { control, reset, getValues, trigger } = useForm<FilterFormValues>({
     defaultValues: { filterRows: [] },
@@ -309,6 +312,7 @@ export const VariantFilterAttributesSection = forwardRef<
     const ok = await trigger('filterRows')
     if (!ok) return
     setFilterSaveError(null)
+    setMapDeleteError(null)
     setFilterSavePending(true)
     try {
       const rows = getValues('filterRows') ?? []
@@ -336,7 +340,38 @@ export const VariantFilterAttributesSection = forwardRef<
 
   useEffect(() => {
     setFilterSaveError(null)
+    setMapDeleteError(null)
   }, [resolvedVariantId])
+
+  const handleRemoveRow = useCallback(
+    async (index: number) => {
+      const rows = getValues('filterRows') ?? []
+      const row = rows[index]
+      const mapId = row?.mapId
+      const pid = productId
+      const vid = resolvedVariantId
+
+      if (typeof mapId === 'number' && mapId >= 1 && pid && vid) {
+        setMapDeleteError(null)
+        setDeletingRowIndex(index)
+        try {
+          await deleteProductVariantAttributeMap(pid, vid, mapId)
+          initialSnapshotRef.current.delete(mapId)
+          remove(index)
+          onFiltersSaved?.()
+        } catch (e: unknown) {
+          setMapDeleteError(
+            e instanceof Error ? e.message : 'Could not remove filter attribute',
+          )
+        } finally {
+          setDeletingRowIndex(null)
+        }
+      } else {
+        remove(index)
+      }
+    },
+    [getValues, onFiltersSaved, productId, remove, resolvedVariantId],
+  )
 
   useImperativeHandle(
     ref,
@@ -365,11 +400,9 @@ export const VariantFilterAttributesSection = forwardRef<
       <Typography variant="h6" component="h2" sx={{ fontWeight: 700, mb: 1 }}>
         Filter attributes
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: 720 }}>
-        Search catalogue attributes or type a new name. When this variant exists on the server, use{' '}
-        <strong>Save filter attributes</strong> to persist catalogue mappings (independent of the
-        main variant form save).
-      </Typography>
+
+      <ErrorAlert error={filterSaveError} sx={{ mb: filterSaveError ? 2 : 0 }} />
+      <ErrorAlert error={mapDeleteError} sx={{ mb: mapDeleteError ? 2 : 0 }} />
 
       {mapsLoading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
@@ -384,92 +417,101 @@ export const VariantFilterAttributesSection = forwardRef<
           ) : null}
           {fields.map((row, index) => (
             <Grid container spacing={1.5} key={row.id} sx={{ alignItems: 'flex-start' }}>
-                <Grid size={{ xs: 12, sm: 5 }}>
-                  <Controller
-                    name={`filterRows.${index}.attributeName`}
-                    control={control}
-                    rules={{
-                      validate: (v) => {
-                        const rows = getValues('filterRows') ?? []
-                        const row = rows[index]
-                        const name = String(v ?? '').trim()
-                        const val = String(row?.value ?? '').trim()
-                        if (!name && !val) return true
-                        if (!name && val) return 'Attribute is required'
-                        return true
-                      },
-                    }}
-                    render={({ field: nameField, fieldState }) => (
-                      <Controller
-                        name={`filterRows.${index}.attributeId`}
-                        control={control}
-                        render={({ field: idField }) => (
-                          <Box>
-                            <AttributeSearchAutocomplete
-                              disabled={disabled || filterSavePending}
-                              attributeName={nameField.value}
-                              attributeId={idField.value}
-                              onCommit={(name, id) => {
-                                nameField.onChange(name)
-                                idField.onChange(id)
-                              }}
-                              onBlurSide={nameField.onBlur}
-                            />
-                            {fieldState.error?.message ? (
-                              <Typography variant="caption" color="error" sx={{ display: 'block' }}>
-                                {fieldState.error.message}
-                              </Typography>
-                            ) : null}
-                          </Box>
-                        )}
-                      />
-                    )}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, sm: 5 }}>
-                  <Controller
-                    name={`filterRows.${index}.value`}
-                    control={control}
-                    rules={{
-                      validate: (v) => {
-                        const rows = getValues('filterRows') ?? []
-                        const row = rows[index]
-                        const name = String(row?.attributeName ?? '').trim()
-                        const val = String(v ?? '').trim()
-                        if (!name && !val) return true
-                        if (name && !val) return 'Value is required'
-                        return true
-                      },
-                    }}
-                    render={({ field, fieldState }) => (
-                      <TextField
-                        {...field}
-                        margin="none"
-                        fullWidth
-                        label="Value"
-                        autoComplete="off"
-                        disabled={disabled || filterSavePending}
-                        error={Boolean(fieldState.error)}
-                        helperText={fieldState.error?.message ?? ' '}
-                        slotProps={{
-                          formHelperText: { sx: { minHeight: '1.25rem', m: 0 } },
-                        }}
-                      />
-                    )}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, sm: 2 }} sx={{ pt: { sm: 0.5 } }}>
-                  <IconButton
-                    aria-label="Remove filter attribute row"
-                    onClick={() => remove(index)}
-                    disabled={disabled || filterSavePending}
-                    size="small"
-                  >
-                    <DeleteOutlineOutlined />
-                  </IconButton>
-                </Grid>
+              <Grid size={{ xs: 12, sm: 5 }}>
+                <Controller
+                  name={`filterRows.${index}.attributeName`}
+                  control={control}
+                  rules={{
+                    validate: (v) => {
+                      const rows = getValues('filterRows') ?? []
+                      const row = rows[index]
+                      const name = String(v ?? '').trim()
+                      const val = String(row?.value ?? '').trim()
+                      if (!name && !val) return true
+                      if (!name && val) return 'Attribute is required'
+                      return true
+                    },
+                  }}
+                  render={({ field: nameField, fieldState }) => (
+                    <Controller
+                      name={`filterRows.${index}.attributeId`}
+                      control={control}
+                      render={({ field: idField }) => (
+                        <Box>
+                          <AttributeSearchAutocomplete
+                            disabled={
+                              disabled || filterSavePending || deletingRowIndex !== null
+                            }
+                            attributeName={nameField.value}
+                            attributeId={idField.value}
+                            onCommit={(name, id) => {
+                              nameField.onChange(name)
+                              idField.onChange(id)
+                            }}
+                            onBlurSide={nameField.onBlur}
+                          />
+                          {fieldState.error?.message ? (
+                            <Typography variant="caption" color="error" sx={{ display: 'block' }}>
+                              {fieldState.error.message}
+                            </Typography>
+                          ) : null}
+                        </Box>
+                      )}
+                    />
+                  )}
+                />
               </Grid>
-            ))}
+              <Grid size={{ xs: 12, sm: 5 }}>
+                <Controller
+                  name={`filterRows.${index}.value`}
+                  control={control}
+                  rules={{
+                    validate: (v) => {
+                      const rows = getValues('filterRows') ?? []
+                      const row = rows[index]
+                      const name = String(row?.attributeName ?? '').trim()
+                      const val = String(v ?? '').trim()
+                      if (!name && !val) return true
+                      if (name && !val) return 'Value is required'
+                      return true
+                    },
+                  }}
+                  render={({ field, fieldState }) => (
+                    <TextField
+                      {...field}
+                      margin="none"
+                      fullWidth
+                      label="Value"
+                      autoComplete="off"
+                      disabled={
+                        disabled || filterSavePending || deletingRowIndex !== null
+                      }
+                      error={Boolean(fieldState.error)}
+                      helperText={fieldState.error?.message ?? ' '}
+                      slotProps={{
+                        formHelperText: { sx: { minHeight: '1.25rem', m: 0 } },
+                      }}
+                    />
+                  )}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 2 }} sx={{ pt: { sm: 0.5 } }}>
+                <IconButton
+                  aria-label="Remove filter attribute row"
+                  onClick={() => void handleRemoveRow(index)}
+                  disabled={
+                    disabled ||
+                    filterSavePending ||
+                    mapsLoading ||
+                    deletingRowIndex !== null
+                  }
+                  size="small"
+                >
+                  <DeleteOutlineOutlined />
+                </IconButton>
+              </Grid>
+            </Grid>
+          ))}
           <Box>
             <Button
               type="button"
@@ -477,7 +519,9 @@ export const VariantFilterAttributesSection = forwardRef<
               size="small"
               startIcon={<AddOutlined />}
               onClick={() => append(emptyVariantFilterAttributeRow())}
-              disabled={disabled || filterSavePending}
+              disabled={
+                disabled || filterSavePending || deletingRowIndex !== null
+              }
               sx={{ textTransform: 'none' }}
             >
               Add filter attribute
@@ -485,14 +529,18 @@ export const VariantFilterAttributesSection = forwardRef<
           </Box>
           {resolvedVariantId ? (
             <Stack spacing={1.5} sx={{ pt: 0.5 }}>
-              <ErrorAlert error={filterSaveError} />
               <Box>
                 <Button
                   type="button"
                   variant="contained"
                   color="primary"
                   onClick={() => void handleSaveFilters()}
-                  disabled={disabled || filterSavePending || mapsLoading}
+                  disabled={
+                    disabled ||
+                    filterSavePending ||
+                    mapsLoading ||
+                    deletingRowIndex !== null
+                  }
                   sx={{
                     px: 3,
                     py: 1,

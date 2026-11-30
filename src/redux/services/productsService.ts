@@ -751,3 +751,13 @@ export async function updateProductVariantAttributeMap(
     body,
   )
 }
+
+export async function deleteProductVariantAttributeMap(
+  productId: string,
+  variantId: string,
+  mapId: number,
+): Promise<void> {
+  await dashboardAxiosInstance.delete<unknown>(
+    `/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}/attributes/${encodeURIComponent(String(mapId))}/?force_delete=true`,
+  )
+}

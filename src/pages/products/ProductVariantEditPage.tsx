@@ -120,7 +120,7 @@ export function ProductVariantEditPage() {
         >
           Product
         </Link>
-        <Typography color="text.primary">{variantId}</Typography>
+        <Typography color="text.primary">{selectedVariant.data?.display_name.trim() || selectedVariant.data?.name.trim() || 'Variant'}</Typography>
       </Breadcrumbs>
 
       <ErrorAlert error={selectedVariant.error} sx={{ mb: 2 }} />
