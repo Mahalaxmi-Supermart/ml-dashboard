@@ -29,7 +29,7 @@ export function CouponNewPage() {
   }, [create.data, create.pending, navigate, dispatch, lastQuery])
 
   const handleSubmit = (values: Partial<CouponFormValues>) => {
-    dispatch(createCouponRequest(values as CouponFormValues))
+    dispatch(createCouponRequest(values))
   }
 
   return (

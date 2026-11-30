@@ -1,7 +1,7 @@
 import type { PayloadAction } from '@reduxjs/toolkit'
 import axios from 'axios'
 import { call, fork, put, takeLatest } from 'redux-saga/effects'
-import type { Coupon, CouponListQuery } from '../../pages/coupons/couponsTypes'
+import type { CouponFormValues, CouponListQuery } from '../../pages/coupons/couponsTypes'
 import {
   createCouponFailure,
   createCouponRequest,
@@ -77,7 +77,7 @@ function* fetchCouponDetailWorker(action: PayloadAction<number>) {
   }
 }
 
-function* createCouponWorker(action: PayloadAction<Partial<Coupon>>) {
+function* createCouponWorker(action: PayloadAction<Partial<CouponFormValues>>) {
   try {
     const detail: Awaited<ReturnType<typeof createCoupon>> = yield call(createCoupon, action.payload)
     yield put(createCouponSuccess(detail))
@@ -86,7 +86,7 @@ function* createCouponWorker(action: PayloadAction<Partial<Coupon>>) {
   }
 }
 
-function* updateCouponWorker(action: PayloadAction<{ couponId: number; body: Partial<Coupon> }>) {
+function* updateCouponWorker(action: PayloadAction<{ couponId: number; body: Partial<CouponFormValues> }>) {
   try {
     const { couponId, body } = action.payload
     const detail: Awaited<ReturnType<typeof updateCoupon>> = yield call(updateCoupon, couponId, body)

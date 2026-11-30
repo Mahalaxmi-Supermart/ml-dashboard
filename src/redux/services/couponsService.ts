@@ -1,4 +1,4 @@
-import type { Coupon, CouponListQuery } from '../../pages/coupons/couponsTypes'
+import type { Coupon, CouponFormValues, CouponListQuery } from '../../pages/coupons/couponsTypes'
 import dashboardAxiosInstance from '../../services/dashboardAxiosInstance'
 
 function isRecord(x: unknown): x is Record<string, unknown> {
@@ -60,7 +60,7 @@ export async function fetchCouponDetail(couponId: number): Promise<Coupon> {
   throw new Error('Coupon not found')
 }
 
-export async function createCoupon(body: Partial<Coupon>): Promise<Coupon> {
+export async function createCoupon(body: Partial<CouponFormValues>): Promise<Coupon> {
   const payload = {
     ...body,
     discount_value: body.discount_value ? Number(body.discount_value) : 0,
@@ -76,7 +76,7 @@ export async function createCoupon(body: Partial<Coupon>): Promise<Coupon> {
   throw new Error('Failed to create coupon')
 }
 
-export async function updateCoupon(couponId: number, body: Partial<Coupon>): Promise<Coupon> {
+export async function updateCoupon(couponId: number, body: Partial<CouponFormValues>): Promise<Coupon> {
   const payload: any = { ...body }
 
   if ('discount_value' in body) payload.discount_value = Number(body.discount_value)

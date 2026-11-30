@@ -20,7 +20,7 @@ export function CouponEditPage() {
 
   const handleSubmit = (values: Partial<CouponFormValues>) => {
     if (id) {
-      dispatch(updateCouponRequest({ couponId: Number.parseInt(id, 10), body: values as any }))
+      dispatch(updateCouponRequest({ couponId: Number.parseInt(id, 10), body: values }))
     }
   }
 

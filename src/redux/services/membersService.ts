@@ -58,12 +58,12 @@ export async function fetchMemberDetail(memberId: number): Promise<Member> {
   throw new Error('Member not found')
 }
 
-export async function inviteMember(body: MemberFormValues): Promise<any> {
+export async function inviteMember(body: MemberFormValues): Promise<Member> {
   const { data } = await dashboardAxiosInstance.post<unknown>('/invites/', body)
   if (isRecord(data) && isRecord(data.data) && isRecord(data.data.invite)) {
-    return data.data.invite
+    return data.data.invite as unknown as Member
   }
-  return data
+  return data as Member
 }
 
 export async function updateMember(memberId: number, body: Partial<Member>): Promise<Member> {

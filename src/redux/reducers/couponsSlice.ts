@@ -2,6 +2,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 import {
   defaultCouponListQuery,
   type Coupon,
+  type CouponFormValues,
   type CouponListQuery,
   type CouponsState,
 } from '../../pages/coupons/couponsTypes'
@@ -70,7 +71,7 @@ const couponsSlice = createSlice({
       state.selectedCoupon = asyncState(null)
     },
 
-    createCouponRequest: (state, _action: PayloadAction<Partial<Coupon>>) => {
+    createCouponRequest: (state, _action: PayloadAction<Partial<CouponFormValues>>) => {
       state.createCoupon.pending = true
       state.createCoupon.error = null
       state.createCoupon.data = null
@@ -90,7 +91,7 @@ const couponsSlice = createSlice({
 
     updateCouponRequest: (
       state,
-      _action: PayloadAction<{ couponId: number; body: Partial<Coupon> }>,
+      _action: PayloadAction<{ couponId: number; body: Partial<CouponFormValues> }>,
     ) => {
       state.updateCoupon.pending = true
       state.updateCoupon.error = null
