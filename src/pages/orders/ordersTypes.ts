@@ -8,6 +8,8 @@ export interface OrdersListQuery {
   sort_order: SortOrder
   /** Sent to API only when length ≥ 3 (same contract as products list). */
   search?: string | null
+  /** Single status or comma-separated statuses; null = all. */
+  status?: string | null
 }
 
 export const defaultOrdersListQuery: OrdersListQuery = {
@@ -16,16 +18,51 @@ export const defaultOrdersListQuery: OrdersListQuery = {
   sort_by: 'created_at',
   sort_order: 'desc',
   search: null,
+  status: null,
 }
 
+/** Must match ml-dashboard-backend src/consts/order.py */
 export type OrderStatus =
   | 'PENDING'
   | 'CONFIRMED'
-  | 'SHIPPED'
+  | 'PACKED'
+  | 'OUT_FOR_DELIVERY'
   | 'DELIVERED'
   | 'CANCELLED'
   | 'RETURNED'
   | 'REFUNDED'
+
+export interface OrderStatusAction {
+  to: OrderStatus
+  label: string
+  /** Destructive actions ask for confirmation and an optional reason. */
+  destructive?: boolean
+}
+
+/** Status changes a dashboard user can make (mirrors USER_ORDER_STATUS_TRANSITIONS). */
+export const ORDER_STATUS_ACTIONS: Partial<Record<OrderStatus, OrderStatusAction[]>> = {
+  PENDING: [{ to: 'CANCELLED', label: 'Cancel order', destructive: true }],
+  CONFIRMED: [{ to: 'PACKED', label: 'Mark packed' }],
+  PACKED: [{ to: 'OUT_FOR_DELIVERY', label: 'Out for delivery' }],
+  OUT_FOR_DELIVERY: [{ to: 'DELIVERED', label: 'Mark delivered' }],
+}
+
+/** Orders in these statuses can have a delivery partner assigned or changed. */
+export const DELIVERY_ASSIGNABLE_STATUSES: OrderStatus[] = ['CONFIRMED', 'PACKED', 'OUT_FOR_DELIVERY']
+
+export const ORDER_STATUS_FILTERS: { value: string; label: string }[] = [
+  { value: '', label: 'All orders' },
+  { value: 'CONFIRMED,PACKED,OUT_FOR_DELIVERY', label: 'To fulfil' },
+  { value: 'PENDING', label: 'Awaiting payment' },
+  { value: 'CONFIRMED', label: 'Confirmed' },
+  { value: 'PACKED', label: 'Packed' },
+  { value: 'OUT_FOR_DELIVERY', label: 'Out for delivery' },
+  { value: 'DELIVERED', label: 'Delivered' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+]
+
+/** roles.id of DeliveryAgent (also used when inviting delivery partners). */
+export const DELIVERY_AGENT_ROLE_ID = 2
 
 export type ShipmentStatus = 'ASSIGNED' | 'IN_PROGRESS' | 'DELIVERED' | 'CANCELLED'
 
@@ -47,6 +84,7 @@ export interface OrderLineVariant {
   display_name: string | null
   sku: string | null
   quantity: number
+  unit_price: string | null
   total_price: string | null
 }
 
@@ -55,6 +93,9 @@ export interface OrderShipment {
   order_id: number
   tracking_number: string | null
   status: ShipmentStatus | null
+  user_id: number | null
+  user_name: string | null
+  user_phone: string | null
 }
 
 export interface Order {
@@ -75,7 +116,69 @@ export interface Order {
   shipment: OrderShipment | null
 }
 
+export interface OrderStatusHistoryEntry {
+  id: number
+  from_status: OrderStatus | null
+  to_status: OrderStatus
+  actor_type: 'SYSTEM' | 'CUSTOMER' | 'USER' | string
+  actor_id: number | null
+  note: string | null
+  created_at: string
+}
+
+export interface OrderPayment {
+  id: number
+  razorpay_order_id: string
+  razorpay_payment_id: string | null
+  razorpay_refund_id: string | null
+  amount: string | null
+  currency: string
+  status: string
+  failure_reason: string | null
+  paid_at: string | null
+  created_at: string | null
+}
+
+export interface OrderCustomer {
+  id: number
+  name: string
+  phone_number: string
+  email_id: string | null
+}
+
+export interface OrderDetail extends Order {
+  confirmed_at: string | null
+  cancelled_at: string | null
+  cancel_reason: string | null
+  delivered_at: string | null
+  customer: OrderCustomer | null
+  payments: OrderPayment[]
+  status_history: OrderStatusHistoryEntry[]
+}
+
+export interface DeliveryPartner {
+  id: number
+  name: string
+  phone: string | null
+}
+
 export interface OrdersState {
   lastQuery: OrdersListQuery
   ordersList: AsyncState<Order[]>
+  ordersCount: AsyncState<number>
+  selectedOrder: AsyncState<OrderDetail | null>
+  updateOrder: AsyncState<OrderDetail | null>
+  assignDeliveryPartner: AsyncState<OrderDetail | null>
+  deliveryPartnersList: AsyncState<DeliveryPartner[]>
+}
+
+export interface UpdateOrderStatusPayload {
+  orderId: number
+  status: OrderStatus
+  note?: string
+}
+
+export interface AssignDeliveryPartnerPayload {
+  orderId: number
+  userId: number
 }
