@@ -9,9 +9,9 @@ import {
 } from './ordersService'
 
 /** Orders assigned to the signed-in delivery partner. */
-export async function fetchDeliveriesList(tab: DeliveryTab): Promise<Order[]> {
+export async function fetchDeliveriesList(tab: DeliveryTab, page: number): Promise<Order[]> {
   const { data } = await dashboardAxiosInstance.get<unknown>('/deliveries/', {
-    params: buildOrdersQueryParams(DELIVERY_TAB_QUERY[tab]),
+    params: buildOrdersQueryParams({ ...DELIVERY_TAB_QUERY[tab], page_no: page }),
   })
   return normalizeOrdersResponse(data)
 }

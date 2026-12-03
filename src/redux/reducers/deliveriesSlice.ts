@@ -1,14 +1,19 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
-import type {
-  DeliveriesState,
-  DeliveryTab,
-  UpdateDeliveryPayload,
+import {
+  DELIVERY_PAGE_SIZE,
+  type DeliveriesState,
+  type DeliveryTab,
+  type FetchDeliveriesPayload,
+  type FetchDeliveriesResult,
+  type UpdateDeliveryPayload,
 } from '../../pages/deliveries/deliveriesTypes'
-import type { Order, OrderDetail } from '../../pages/orders/ordersTypes'
+import type { OrderDetail } from '../../pages/orders/ordersTypes'
 import { asyncState } from '../../types/common'
 
 const initialState: DeliveriesState = {
   tab: 'active',
+  page: 1,
+  hasMore: false,
   deliveriesList: asyncState([]),
   selectedDelivery: asyncState(null),
   updateDelivery: asyncState(null),
@@ -18,16 +23,28 @@ const deliveriesSlice = createSlice({
   name: 'deliveries',
   initialState,
   reducers: {
-    fetchListRequest: (state, action: PayloadAction<DeliveryTab>) => {
-      if (state.tab !== action.payload) state.deliveriesList.data = []
+    setTab: (state, action: PayloadAction<DeliveryTab>) => {
+      if (state.tab === action.payload) return
       state.tab = action.payload
+      state.deliveriesList = asyncState([])
+      state.page = 1
+      state.hasMore = false
+    },
+
+    fetchListRequest: (state, _action: PayloadAction<FetchDeliveriesPayload>) => {
       state.deliveriesList.pending = true
       state.deliveriesList.error = null
     },
-    fetchListSuccess: (state, action: PayloadAction<Order[]>) => {
+    fetchListSuccess: (state, action: PayloadAction<FetchDeliveriesResult>) => {
+      const { page, rows } = action.payload
+      // Page 1 replaces the list (first load or refresh); later pages append.
+      const kept = page === 1 ? [] : state.deliveriesList.data
+      const keptIds = new Set(kept.map((o) => o.id))
       state.deliveriesList.pending = false
-      state.deliveriesList.data = action.payload
+      state.deliveriesList.data = [...kept, ...rows.filter((o) => !keptIds.has(o.id))]
       state.deliveriesList.error = null
+      state.page = page
+      state.hasMore = rows.length === DELIVERY_PAGE_SIZE
     },
     fetchListFailure: (state, action: PayloadAction<string>) => {
       state.deliveriesList.pending = false
@@ -76,6 +93,7 @@ const deliveriesSlice = createSlice({
 })
 
 export const {
+  setTab,
   fetchListRequest,
   fetchListSuccess,
   fetchListFailure,

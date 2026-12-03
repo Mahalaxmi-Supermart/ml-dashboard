@@ -18,12 +18,14 @@ import {
 import { getApiErrorMessage } from '../services/ordersService'
 
 function* deliveriesListWorker(action: ReturnType<typeof fetchListRequest>) {
+  const { tab, page } = action.payload
   try {
     const rows: Awaited<ReturnType<typeof fetchDeliveriesList>> = yield call(
       fetchDeliveriesList,
-      action.payload,
+      tab,
+      page,
     )
-    yield put(fetchListSuccess(rows))
+    yield put(fetchListSuccess({ page, rows }))
   } catch (err: unknown) {
     yield put(fetchListFailure(getApiErrorMessage(err)))
   }
