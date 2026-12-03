@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '../components/layout/AppLayout'
+import { DeliveryLayout } from '../components/layout/DeliveryLayout'
 import { CategoriesPage } from '../pages/categories/CategoriesPage'
 import { CategoryEditPage } from '../pages/categories/CategoryEditPage'
 import { CategoryNewPage } from '../pages/categories/CategoryNewPage'
@@ -20,7 +21,10 @@ import { MemberEditPage } from '../pages/members/MemberEditPage'
 import { InvitesPage } from '../pages/members/InvitesPage'
 import { CustomersPage } from '../pages/customers/CustomersPage'
 import { CustomerDetailPage } from '../pages/customers/CustomerDetailPage'
+import { DeliveriesPage } from '../pages/deliveries/DeliveriesPage'
+import { DeliveryDetailPage } from '../pages/deliveries/DeliveryDetailPage'
 import { PrivateRoute } from './PrivateRoute'
+import { RoleRoute } from './RoleRoute'
 
 export function AppRouter() {
   return (
@@ -30,7 +34,9 @@ export function AppRouter() {
         path="/"
         element={
           <PrivateRoute>
-            <AppLayout />
+            <RoleRoute view="staff">
+              <AppLayout />
+            </RoleRoute>
           </PrivateRoute>
         }
       >
@@ -57,6 +63,19 @@ export function AppRouter() {
         <Route path="invites" element={<InvitesPage />} />
         <Route path="customers" element={<CustomersPage />} />
         <Route path="customers/:id" element={<CustomerDetailPage />} />
+      </Route>
+      <Route
+        path="/deliveries"
+        element={
+          <PrivateRoute>
+            <RoleRoute view="delivery">
+              <DeliveryLayout />
+            </RoleRoute>
+          </PrivateRoute>
+        }
+      >
+        <Route index element={<DeliveriesPage />} />
+        <Route path=":id" element={<DeliveryDetailPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

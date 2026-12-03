@@ -1,4 +1,4 @@
-import type { OrderStatus, ShipmentStatus } from './ordersTypes'
+import type { OrderAddress, OrderStatus, ShipmentStatus } from './ordersTypes'
 
 type ChipColor = 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning'
 
@@ -84,4 +84,17 @@ export function paymentStatusColor(status: string): ChipColor {
     default:
       return 'default'
   }
+}
+
+/** Name, street lines, landmark, city line and phone, skipping blanks. */
+export function addressLines(a: OrderAddress | null): string[] {
+  if (!a) return []
+  return [
+    a.poc_name,
+    a.address_line1,
+    a.address_line2,
+    a.landmark ? `Near ${a.landmark}` : null,
+    [a.city, a.state, a.postal_code].filter(Boolean).join(', '),
+    a.poc_phone_number,
+  ].filter((l): l is string => Boolean(l && l.trim()))
 }

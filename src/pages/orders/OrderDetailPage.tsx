@@ -37,31 +37,25 @@ import {
 import { DetailField } from './components/DetailField'
 import { OrderDeliveryCard } from './components/OrderDeliveryCard'
 import {
+  addressLines,
   formatDateTime,
   formatMoney,
   orderStatusChipProps,
   orderStatusLabel,
   paymentStatusColor,
 } from './orderFormatters'
-import { ORDER_STATUS_ACTIONS, type OrderAddress, type OrderStatusAction } from './ordersTypes'
+import {
+  ORDER_STATUS_ACTIONS,
+  type OrderStatusAction,
+  type OrderStatusHistoryEntry,
+} from './ordersTypes'
 
-function addressLines(a: OrderAddress | null): string[] {
-  if (!a) return []
-  return [
-    a.poc_name,
-    a.address_line1,
-    a.address_line2,
-    [a.city, a.state, a.postal_code].filter(Boolean).join(', '),
-    a.poc_phone_number,
-  ].filter((l): l is string => Boolean(l && l.trim()))
-}
-
-function actorLabel(actorType: string): string {
-  switch (actorType) {
+function actorLabel(entry: OrderStatusHistoryEntry, deliveryUserId: number | null): string {
+  switch (entry.actor_type) {
     case 'CUSTOMER':
       return 'Customer'
     case 'USER':
-      return 'Staff'
+      return entry.actor_id != null && entry.actor_id === deliveryUserId ? 'Delivery partner' : 'Staff'
     default:
       return 'System'
   }
@@ -301,7 +295,7 @@ export function OrderDetailPage() {
                         {orderStatusLabel(h.to_status)}
                       </Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                        {formatDateTime(h.created_at)} · {actorLabel(h.actor_type)}
+                        {formatDateTime(h.created_at)} · {actorLabel(h, order.shipment?.user_id ?? null)}
                       </Typography>
                       {h.note ? (
                         <Typography variant="caption" sx={{ display: 'block' }}>

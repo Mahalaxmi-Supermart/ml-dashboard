@@ -72,6 +72,7 @@ export interface OrderAddress {
   poc_phone_number: string | null
   address_line1: string | null
   address_line2: string | null
+  landmark: string | null
   city: string | null
   state: string | null
   postal_code: string | null
@@ -114,6 +115,8 @@ export interface Order {
   shipping_address: OrderAddress | null
   product_variants: OrderLineVariant[]
   shipment: OrderShipment | null
+  /** Only filled in list responses that ask for it (deliveries); always on detail. */
+  customer: OrderCustomer | null
 }
 
 export interface OrderStatusHistoryEntry {
@@ -151,7 +154,6 @@ export interface OrderDetail extends Order {
   cancelled_at: string | null
   cancel_reason: string | null
   delivered_at: string | null
-  customer: OrderCustomer | null
   payments: OrderPayment[]
   status_history: OrderStatusHistoryEntry[]
 }

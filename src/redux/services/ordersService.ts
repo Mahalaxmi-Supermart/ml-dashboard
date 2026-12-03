@@ -51,6 +51,7 @@ function parseAddress(raw: unknown): OrderAddress | null {
     poc_phone_number: typeof raw.poc_phone_number === 'string' ? raw.poc_phone_number : null,
     address_line1: typeof raw.address_line1 === 'string' ? raw.address_line1 : null,
     address_line2: typeof raw.address_line2 === 'string' ? raw.address_line2 : null,
+    landmark: typeof raw.landmark === 'string' ? raw.landmark : null,
     city: typeof raw.city === 'string' ? raw.city : null,
     state: typeof raw.state === 'string' ? raw.state : null,
     postal_code: typeof raw.postal_code === 'string' ? raw.postal_code : null,
@@ -124,6 +125,7 @@ function parseOrder(raw: unknown): Order | null {
     shipping_address: parseAddress(raw.shipping_address),
     product_variants: variants,
     shipment: parseShipment(raw.shipment),
+    customer: parseCustomer(raw.customer),
   }
 }
 
@@ -181,7 +183,6 @@ function parseOrderDetail(raw: unknown): OrderDetail | null {
     cancelled_at: str(raw.cancelled_at),
     cancel_reason: str(raw.cancel_reason),
     delivered_at: str(raw.delivered_at),
-    customer: parseCustomer(raw.customer),
     payments: Array.isArray(raw.payments)
       ? raw.payments.map(parsePayment).filter((p): p is OrderPayment => p != null)
       : [],
@@ -193,14 +194,14 @@ function parseOrderDetail(raw: unknown): OrderDetail | null {
   }
 }
 
-function orderDetailFromResponse(body: unknown): OrderDetail {
+export function orderDetailFromResponse(body: unknown): OrderDetail {
   const order =
     isRecord(body) && isRecord(body.data) ? parseOrderDetail(body.data.order) : null
   if (!order) throw new Error('Order not found')
   return order
 }
 
-function normalizeOrdersResponse(body: unknown): Order[] {
+export function normalizeOrdersResponse(body: unknown): Order[] {
   if (!isRecord(body)) return []
   const data = body.data
   if (!isRecord(data)) return []
@@ -209,7 +210,7 @@ function normalizeOrdersResponse(body: unknown): Order[] {
   return orders.map(parseOrder).filter((o): o is Order => o != null)
 }
 
-function buildOrdersQueryParams(query: OrdersListQuery): Record<string, string | number> {
+export function buildOrdersQueryParams(query: OrdersListQuery): Record<string, string | number> {
   const o: Record<string, string | number> = {
     page_no: query.page_no,
     page_size: query.page_size,
