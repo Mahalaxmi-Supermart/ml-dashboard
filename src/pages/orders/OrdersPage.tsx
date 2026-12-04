@@ -6,6 +6,7 @@ import {
   InputAdornment,
   LinearProgress,
   Link,
+  MenuItem,
   Paper,
   Table,
   TableBody,
@@ -19,73 +20,17 @@ import {
 } from '@mui/material'
 import type { ChangeEvent } from 'react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { ErrorAlert } from '../../components/common/ErrorAlert'
 import { useAppDispatch, useAppSelector } from '../../hooks/reduxHooks'
-import { fetchListRequest } from '../../redux/reducers/ordersSlice'
-import type { Order, OrderStatus, ShipmentStatus } from './ordersTypes'
-
-function formatMoney(amount: string | null): string {
-  if (amount == null || amount === '') return '—'
-  const n = Number.parseFloat(amount)
-  if (Number.isNaN(n)) return amount
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    minimumFractionDigits: 2,
-  }).format(n)
-}
-
-function formatDateTime(iso: string): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return new Intl.DateTimeFormat('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(d)
-}
-
-function orderStatusChipProps(
-  status: OrderStatus,
-): { label: string; color: 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning' } {
-  const label = status.replace(/_/g, ' ')
-  switch (status) {
-    case 'PENDING':
-      return { label, color: 'warning' }
-    case 'CONFIRMED':
-      return { label, color: 'info' }
-    case 'SHIPPED':
-      return { label, color: 'primary' }
-    case 'DELIVERED':
-      return { label, color: 'success' }
-    case 'CANCELLED':
-    case 'RETURNED':
-    case 'REFUNDED':
-      return { label, color: 'error' }
-    default:
-      return { label, color: 'default' }
-  }
-}
-
-function shipmentStatusChipProps(
-  status: ShipmentStatus | null,
-): { label: string; color: 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning' } | null {
-  if (status == null) return null
-  const label = status.replace(/_/g, ' ')
-  switch (status) {
-    case 'ASSIGNED':
-      return { label, color: 'info' }
-    case 'IN_PROGRESS':
-      return { label, color: 'primary' }
-    case 'DELIVERED':
-      return { label, color: 'success' }
-    case 'CANCELLED':
-      return { label, color: 'error' }
-    default:
-      return { label, color: 'default' }
-  }
-}
+import { fetchCountRequest, fetchListRequest } from '../../redux/reducers/ordersSlice'
+import {
+  formatDateTime,
+  formatMoney,
+  orderStatusChipProps,
+  shipmentStatusChipProps,
+} from './orderFormatters'
+import { ORDER_STATUS_FILTERS, type Order } from './ordersTypes'
 
 function shipToSummary(order: Order): string {
   const a = order.shipping_address
@@ -107,16 +52,12 @@ function lineItemsSummary(order: Order): string {
   return parts.join('; ')
 }
 
-/** Total row count for MUI pagination when the API does not return a total. */
-function paginationCount(page: number, rowsPerPage: number, rowCount: number): number {
-  if (rowCount === 0) return 0
-  if (rowCount < rowsPerPage) return page * rowsPerPage + rowCount
-  return (page + 1) * rowsPerPage + 1
-}
-
 export function OrdersPage() {
   const dispatch = useAppDispatch()
+  const navigate = useNavigate()
   const { pending, data: rows, error } = useAppSelector((s) => s.orders.ordersList)
+  const count = useAppSelector((s) => s.orders.ordersCount.data)
+  const [statusFilter, setStatusFilter] = useState(ORDER_STATUS_FILTERS[1].value)
 
   const [searchInput, setSearchInput] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -141,13 +82,15 @@ export function OrdersPage() {
       sort_by: 'created_at',
       sort_order: 'desc' as const,
       search,
+      status: statusFilter || null,
     }
-  }, [page, rowsPerPage, debouncedSearch])
+  }, [page, rowsPerPage, debouncedSearch, statusFilter])
 
   const searchApplied = Boolean(listQuery.search)
 
   useEffect(() => {
     dispatch(fetchListRequest(listQuery))
+    dispatch(fetchCountRequest(listQuery))
   }, [dispatch, listQuery])
 
   const handleChangePage = (_: unknown, newPage: number) => {
@@ -158,8 +101,6 @@ export function OrdersPage() {
     setRowsPerPage(Number.parseInt(event.target.value, 10))
     setPage(0)
   }
-
-  const count = paginationCount(page, rowsPerPage, rows.length)
 
   return (
     <Box>
@@ -191,14 +132,41 @@ export function OrdersPage() {
           overflow: 'hidden',
         }}
       >
-        <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
+        <Box
+          sx={{
+            p: 2,
+            borderBottom: 1,
+            borderColor: 'divider',
+            display: 'flex',
+            gap: 2,
+            flexWrap: 'wrap',
+            alignItems: 'flex-start',
+          }}
+        >
+          <TextField
+            select
+            size="small"
+            label="Status"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value)
+              setPage(0)
+            }}
+            sx={{ minWidth: 200 }}
+          >
+            {ORDER_STATUS_FILTERS.map((f) => (
+              <MenuItem key={f.label} value={f.value}>
+                {f.label}
+              </MenuItem>
+            ))}
+          </TextField>
           <TextField
             value={searchInput}
             onChange={(e) => {
               setSearchInput(e.target.value)
               setPage(0)
             }}
-            placeholder="Search…"
+            placeholder="Search by order number…"
             size="small"
             fullWidth
             helperText={
@@ -216,7 +184,7 @@ export function OrdersPage() {
               },
               formHelperText: { sx: { minHeight: '1.25rem' } },
             }}
-            sx={{ maxWidth: 420 }}
+            sx={{ maxWidth: 420, flex: 1 }}
           />
         </Box>
 
@@ -237,7 +205,7 @@ export function OrdersPage() {
                 <TableCell>Ship to</TableCell>
                 <TableCell>Items</TableCell>
                 <TableCell align="right">Total</TableCell>
-                <TableCell>Shipment</TableCell>
+                <TableCell>Delivery</TableCell>
                 <TableCell>Created</TableCell>
               </TableRow>
             </TableHead>
@@ -252,7 +220,9 @@ export function OrdersPage() {
                 <TableRow>
                   <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
                     <Typography color="text.secondary">
-                      {searchApplied ? 'No results for this search.' : 'No orders yet.'}
+                      {searchApplied || statusFilter
+                        ? 'No orders match these filters.'
+                        : 'No orders yet.'}
                     </Typography>
                   </TableCell>
                 </TableRow>
@@ -261,7 +231,12 @@ export function OrdersPage() {
                   const os = orderStatusChipProps(order.status)
                   const shipChip = shipmentStatusChipProps(order.shipment?.status ?? null)
                   return (
-                    <TableRow key={order.id} hover>
+                    <TableRow
+                      key={order.id}
+                      hover
+                      onClick={() => navigate(`/orders/${order.id}`)}
+                      sx={{ cursor: 'pointer' }}
+                    >
                       <TableCell>
                         <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                           {order.order_number}
@@ -305,6 +280,9 @@ export function OrdersPage() {
                                 sx={{ mb: 0.5 }}
                               />
                             ) : null}
+                            <Typography variant="body2" sx={{ display: 'block' }}>
+                              {order.shipment.user_name ?? '—'}
+                            </Typography>
                             <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                               {order.shipment.tracking_number ?? '—'}
                             </Typography>

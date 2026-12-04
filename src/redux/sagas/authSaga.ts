@@ -2,8 +2,16 @@ import type { PayloadAction } from '@reduxjs/toolkit'
 import axios from 'axios'
 import { call, put, takeLatest } from 'redux-saga/effects'
 import type { LoginCredentials } from '../../pages/login/loginTypes'
-import { loginFailure, loginRequest, loginSuccess } from '../reducers/authSlice'
-import { loginApi } from '../services/authService'
+import {
+  fetchProfileFailure,
+  fetchProfileRequest,
+  fetchProfileSuccess,
+  loginFailure,
+  loginRequest,
+  loginSuccess,
+} from '../reducers/authSlice'
+import { fetchProfile, loginApi } from '../services/authService'
+import { getApiErrorMessage } from '../services/ordersService'
 
 function getErrorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {
@@ -25,6 +33,16 @@ function* loginWorker(action: PayloadAction<LoginCredentials>) {
   }
 }
 
+function* profileWorker() {
+  try {
+    const profile: Awaited<ReturnType<typeof fetchProfile>> = yield call(fetchProfile)
+    yield put(fetchProfileSuccess(profile))
+  } catch (err: unknown) {
+    yield put(fetchProfileFailure(getApiErrorMessage(err)))
+  }
+}
+
 export function* authWatcher() {
   yield takeLatest(loginRequest.type, loginWorker)
+  yield takeLatest(fetchProfileRequest.type, profileWorker)
 }
