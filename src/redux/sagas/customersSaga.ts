@@ -1,8 +1,14 @@
 import { call, put, select, takeLatest } from 'redux-saga/effects'
 import * as actions from '../reducers/customersSlice'
 import * as service from '../services/customersService'
+import * as ordersService from '../services/ordersService'
 import type { RootState } from '../../app/store'
-import type { Customer, CustomersState } from '../../pages/customers/customersTypes'
+import {
+  CUSTOMER_ORDERS_PAGE_SIZE,
+  type Customer,
+  type CustomersState,
+} from '../../pages/customers/customersTypes'
+import type { Order, OrdersListQuery } from '../../pages/orders/ordersTypes'
 
 function* fetchCustomersSaga() {
   try {
@@ -34,7 +40,30 @@ function* fetchCustomerDetailSaga(action: ReturnType<typeof actions.fetchDetailR
   }
 }
 
+function* fetchCustomerOrdersSaga(action: ReturnType<typeof actions.fetchOrdersRequest>) {
+  const query: OrdersListQuery = {
+    page_no: action.payload.page,
+    page_size: CUSTOMER_ORDERS_PAGE_SIZE,
+    sort_by: 'created_at',
+    sort_order: 'desc',
+    customer_id: action.payload.customerId,
+  }
+  try {
+    const orders: Order[] = yield call(ordersService.fetchOrdersList, query)
+    yield put(actions.fetchOrdersSuccess(orders))
+  } catch (error) {
+    yield put(actions.fetchOrdersFailure(ordersService.getApiErrorMessage(error)))
+  }
+  try {
+    const count: number = yield call(ordersService.fetchOrdersCount, query)
+    yield put(actions.fetchOrdersCountSuccess(count))
+  } catch (error) {
+    yield put(actions.fetchOrdersCountFailure(ordersService.getApiErrorMessage(error)))
+  }
+}
+
 export function* customersWatcher() {
   yield takeLatest(actions.fetchPageRequest.type, fetchCustomersSaga)
   yield takeLatest(actions.fetchDetailRequest.type, fetchCustomerDetailSaga)
+  yield takeLatest(actions.fetchOrdersRequest.type, fetchCustomerOrdersSaga)
 }

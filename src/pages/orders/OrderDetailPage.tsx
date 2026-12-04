@@ -43,6 +43,7 @@ import {
   orderStatusChipProps,
   orderStatusLabel,
   paymentStatusColor,
+  refundStatusLabel,
 } from './orderFormatters'
 import {
   ORDER_STATUS_ACTIONS,
@@ -175,7 +176,14 @@ export function OrderDetailPage() {
                     <TableBody>
                       {order.product_variants.map((v) => (
                         <TableRow key={v.id}>
-                          <TableCell>{v.display_name?.trim() || v.name}</TableCell>
+                          <TableCell>
+                            {v.display_name?.trim() || v.name}
+                            {v.product_name && v.product_name !== v.name ? (
+                              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                                {v.product_name}
+                              </Typography>
+                            ) : null}
+                          </TableCell>
                           <TableCell>{v.sku ?? '—'}</TableCell>
                           <TableCell align="right">{v.quantity}</TableCell>
                           <TableCell align="right">{formatMoney(v.unit_price)}</TableCell>
@@ -195,6 +203,12 @@ export function OrderDetailPage() {
                       Discount: −{formatMoney(order.discount_amount)}
                     </Typography>
                   ) : null}
+                  <Typography variant="body2" color="text.secondary">
+                    Delivery:{' '}
+                    {order.delivery_fee && Number.parseFloat(order.delivery_fee) > 0
+                      ? formatMoney(order.delivery_fee)
+                      : 'Free'}
+                  </Typography>
                   <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                     Total: {formatMoney(order.total_amount)}
                   </Typography>
@@ -228,6 +242,12 @@ export function OrderDetailPage() {
                               {p.failure_reason ? (
                                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
                                   {p.failure_reason}
+                                </Typography>
+                              ) : null}
+                              {p.refund_status ? (
+                                <Typography variant="caption" sx={{ display: 'block', mt: 0.5 }}>
+                                  {refundStatusLabel(p.refund_status)}
+                                  {p.refunded_at ? ` · ${formatDateTime(p.refunded_at)}` : ''}
                                 </Typography>
                               ) : null}
                             </TableCell>
@@ -324,7 +344,7 @@ export function OrderDetailPage() {
         <DialogTitle>{confirmAction?.label}?</DialogTitle>
         <DialogContent>
           <DialogContentText sx={{ mb: 2 }}>
-            The order is unpaid. Cancelling releases its reserved stock and any coupon it used.
+            {confirmAction?.confirmText}
           </DialogContentText>
           <TextField
             label="Reason (optional)"
