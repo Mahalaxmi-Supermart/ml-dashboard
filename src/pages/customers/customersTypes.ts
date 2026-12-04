@@ -1,4 +1,5 @@
 import type { AsyncState } from '../../types/common'
+import type { Order } from '../orders/ordersTypes'
 import type { BaseListQuery } from '../../types/listQuery'
 
 export interface Customer {
@@ -31,4 +32,14 @@ export interface CustomersState {
   customersList: AsyncState<Customer[]>
   customersCount: AsyncState<number>
   selectedCustomer: AsyncState<Customer | null>
+  customerOrders: AsyncState<Order[]>
+  customerOrdersCount: AsyncState<number>
+}
+
+export const CUSTOMER_ORDERS_PAGE_SIZE = 10
+
+export interface FetchCustomerOrdersPayload {
+  customerId: number
+  /** 1-based */
+  page: number
 }

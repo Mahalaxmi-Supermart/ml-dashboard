@@ -4,7 +4,9 @@ import {
   type Customer,
   type CustomerListQuery,
   type CustomersState,
+  type FetchCustomerOrdersPayload,
 } from '../../pages/customers/customersTypes'
+import type { Order } from '../../pages/orders/ordersTypes'
 import { asyncState } from '../../types/common'
 
 const initialState: CustomersState = {
@@ -12,6 +14,8 @@ const initialState: CustomersState = {
   customersList: asyncState([]),
   customersCount: asyncState(0),
   selectedCustomer: asyncState(null),
+  customerOrders: asyncState([]),
+  customerOrdersCount: asyncState(0),
 }
 
 const customersSlice = createSlice({
@@ -64,6 +68,34 @@ const customersSlice = createSlice({
     clearSelectedCustomer: (state) => {
       state.selectedCustomer = asyncState(null)
     },
+    fetchOrdersRequest: (state, _action: PayloadAction<FetchCustomerOrdersPayload>) => {
+      state.customerOrders.pending = true
+      state.customerOrders.error = null
+      state.customerOrdersCount.pending = true
+      state.customerOrdersCount.error = null
+    },
+    fetchOrdersSuccess: (state, action: PayloadAction<Order[]>) => {
+      state.customerOrders.pending = false
+      state.customerOrders.data = action.payload
+      state.customerOrders.error = null
+    },
+    fetchOrdersFailure: (state, action: PayloadAction<string>) => {
+      state.customerOrders.pending = false
+      state.customerOrders.error = action.payload
+    },
+    fetchOrdersCountSuccess: (state, action: PayloadAction<number>) => {
+      state.customerOrdersCount.pending = false
+      state.customerOrdersCount.data = action.payload
+      state.customerOrdersCount.error = null
+    },
+    fetchOrdersCountFailure: (state, action: PayloadAction<string>) => {
+      state.customerOrdersCount.pending = false
+      state.customerOrdersCount.error = action.payload
+    },
+    clearCustomerOrders: (state) => {
+      state.customerOrders = asyncState([])
+      state.customerOrdersCount = asyncState(0)
+    },
   },
 })
 
@@ -78,6 +110,12 @@ export const {
   fetchDetailSuccess,
   fetchDetailFailure,
   clearSelectedCustomer,
+  fetchOrdersRequest,
+  fetchOrdersSuccess,
+  fetchOrdersFailure,
+  fetchOrdersCountSuccess,
+  fetchOrdersCountFailure,
+  clearCustomerOrders,
 } = customersSlice.actions
 
 export default customersSlice.reducer

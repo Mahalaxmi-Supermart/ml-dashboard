@@ -10,6 +10,8 @@ export interface OrdersListQuery {
   search?: string | null
   /** Single status or comma-separated statuses; null = all. */
   status?: string | null
+  /** Only this customer's orders. */
+  customer_id?: number | null
 }
 
 export const defaultOrdersListQuery: OrdersListQuery = {
@@ -37,13 +39,30 @@ export interface OrderStatusAction {
   label: string
   /** Destructive actions ask for confirmation and an optional reason. */
   destructive?: boolean
+  /** Shown in the confirmation dialog of a destructive action. */
+  confirmText?: string
+}
+
+const CANCEL_PAID_ORDER: OrderStatusAction = {
+  to: 'CANCELLED',
+  label: 'Cancel & refund',
+  destructive: true,
+  confirmText:
+    'The items go back into stock and the full payment is refunded to the customer through Razorpay.',
 }
 
 /** Status changes a dashboard user can make (mirrors USER_ORDER_STATUS_TRANSITIONS). */
 export const ORDER_STATUS_ACTIONS: Partial<Record<OrderStatus, OrderStatusAction[]>> = {
-  PENDING: [{ to: 'CANCELLED', label: 'Cancel order', destructive: true }],
-  CONFIRMED: [{ to: 'PACKED', label: 'Mark packed' }],
-  PACKED: [{ to: 'OUT_FOR_DELIVERY', label: 'Out for delivery' }],
+  PENDING: [
+    {
+      to: 'CANCELLED',
+      label: 'Cancel order',
+      destructive: true,
+      confirmText: 'The order is unpaid. Cancelling releases its reserved stock and any coupon it used.',
+    },
+  ],
+  CONFIRMED: [{ to: 'PACKED', label: 'Mark packed' }, CANCEL_PAID_ORDER],
+  PACKED: [{ to: 'OUT_FOR_DELIVERY', label: 'Out for delivery' }, CANCEL_PAID_ORDER],
   OUT_FOR_DELIVERY: [{ to: 'DELIVERED', label: 'Mark delivered' }],
 }
 
@@ -81,6 +100,8 @@ export interface OrderAddress {
 
 export interface OrderLineVariant {
   id: number
+  /** Product name at order time (null for orders placed before snapshots). */
+  product_name: string | null
   name: string
   display_name: string | null
   sku: string | null
@@ -106,6 +127,7 @@ export interface Order {
   order_number: string
   subtotal_amount: string | null
   discount_amount: string | null
+  delivery_fee: string | null
   total_amount: string | null
   status: OrderStatus
   reserved_till: string | null
@@ -139,6 +161,10 @@ export interface OrderPayment {
   status: string
   failure_reason: string | null
   paid_at: string | null
+  /** PENDING, PROCESSED or FAILED once a refund was issued. */
+  refund_status: string | null
+  refund_amount: string | null
+  refunded_at: string | null
   created_at: string | null
 }
 

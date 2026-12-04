@@ -477,6 +477,43 @@ export function ProductVariantUpsertForm({
                       />
                     </Grid>
 
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                      <Controller
+                        name="mrp"
+                        control={control}
+                        rules={{
+                          validate: (v, values) =>
+                            v === null || v >= values.selling_price
+                              ? true
+                              : 'MRP can’t be below the selling price',
+                        }}
+                        render={({ field, fieldState }) => (
+                          <TextField
+                            margin="none"
+                            fullWidth
+                            label="MRP"
+                            type="number"
+                            autoComplete="off"
+                            placeholder="250"
+                            value={field.value ?? ''}
+                            onChange={(e) => {
+                              const x = e.target.value
+                              field.onChange(x === '' ? null : Number(x))
+                            }}
+                            error={Boolean(fieldState.error)}
+                            helperText={
+                              fieldState.error?.message ??
+                              'Optional. Shown struck through in the app.'
+                            }
+                            slotProps={{
+                              htmlInput: { min: 0, step: 0.01 },
+                              formHelperText: { sx: { minHeight: '1.25rem', m: 0 } },
+                            }}
+                          />
+                        )}
+                      />
+                    </Grid>
+
                     <Grid size={{ xs: 12 }}>
                       <Box
                         sx={{

@@ -27,6 +27,7 @@ import { fetchCountRequest, fetchListRequest } from '../../redux/reducers/orders
 import {
   formatDateTime,
   formatMoney,
+  lineItemsSummary,
   orderStatusChipProps,
   shipmentStatusChipProps,
 } from './orderFormatters'
@@ -40,16 +41,6 @@ function shipToSummary(order: Order): string {
   const state = a.state?.trim()
   const loc = [city, state].filter(Boolean).join(', ')
   return loc ? `${name} · ${loc}` : name
-}
-
-function lineItemsSummary(order: Order): string {
-  const lines = order.product_variants
-  if (!lines.length) return '—'
-  const parts = lines.map((v) => {
-    const label = (v.display_name?.trim() || v.name || 'Item').trim()
-    return `${label} × ${v.quantity}`
-  })
-  return parts.join('; ')
 }
 
 export function OrdersPage() {
