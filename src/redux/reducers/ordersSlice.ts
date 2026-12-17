@@ -19,6 +19,11 @@ const initialState: OrdersState = {
   updateOrder: asyncState(null),
   assignDeliveryPartner: asyncState(null),
   deliveryPartnersList: asyncState([]),
+  confirmedOrders: asyncState([]),
+  confirmedPolled: false,
+  newOrderIds: [],
+  lastNewOrder: null,
+  newOrdersTick: 0,
 }
 
 const ordersSlice = createSlice({
@@ -123,6 +128,40 @@ const ordersSlice = createSlice({
       state.deliveryPartnersList.pending = false
       state.deliveryPartnersList.error = action.payload
     },
+
+    pollConfirmedRequest: (state) => {
+      state.confirmedOrders.pending = true
+    },
+    pollConfirmedSuccess: (state, action: PayloadAction<Order[]>) => {
+      const known = new Set(state.confirmedOrders.data.map((o) => o.id))
+      const arrived = state.confirmedPolled
+        ? action.payload.filter((o) => !known.has(o.id))
+        : []
+      state.confirmedOrders = { pending: false, data: action.payload, error: null }
+      state.confirmedPolled = true
+      if (arrived.length > 0) {
+        const unseen = new Set(state.newOrderIds)
+        arrived.forEach((o) => unseen.add(o.id))
+        state.newOrderIds = [...unseen]
+        state.lastNewOrder = arrived[0]
+        state.newOrdersTick += 1
+      }
+    },
+    pollConfirmedFailure: (state, action: PayloadAction<string>) => {
+      state.confirmedOrders.pending = false
+      state.confirmedOrders.error = action.payload
+    },
+    /** The orders page is showing, so its arrivals no longer count as unseen. */
+    markNewOrdersSeen: (state) => {
+      state.newOrderIds = []
+    },
+    /** On leaving the staff layout, so the next login doesn't treat every order as new. */
+    resetNewOrdersPoll: (state) => {
+      state.confirmedOrders = asyncState([])
+      state.confirmedPolled = false
+      state.newOrderIds = []
+      state.lastNewOrder = null
+    },
   },
 })
 
@@ -149,6 +188,11 @@ export const {
   fetchDeliveryPartnersRequest,
   fetchDeliveryPartnersSuccess,
   fetchDeliveryPartnersFailure,
+  pollConfirmedRequest,
+  pollConfirmedSuccess,
+  pollConfirmedFailure,
+  markNewOrdersSeen,
+  resetNewOrdersPoll,
 } = ordersSlice.actions
 
 export default ordersSlice.reducer

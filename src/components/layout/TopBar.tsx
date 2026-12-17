@@ -13,12 +13,15 @@ import {
   Typography,
 } from '@mui/material'
 import { useState } from 'react'
-import { useAppDispatch } from '../../hooks/reduxHooks'
+import { useNavigate } from 'react-router-dom'
+import { useAppDispatch, useAppSelector } from '../../hooks/reduxHooks'
 import { logout } from '../../redux/reducers/authSlice'
 import { config } from '../../config'
 
 export function TopBar() {
   const dispatch = useAppDispatch()
+  const navigate = useNavigate()
+  const unseenNewOrders = useAppSelector((s) => s.orders.newOrderIds.length)
   const [profileAnchor, setProfileAnchor] = useState<null | HTMLElement>(null)
   const profileMenuOpen = Boolean(profileAnchor)
 
@@ -55,8 +58,13 @@ export function TopBar() {
           MAHALAXMI
         </Typography>
         <Box sx={{ flexGrow: 1 }} />
-        <IconButton aria-label="notifications" color="inherit" size="medium">
-          <Badge badgeContent={4} color="error" max={99}>
+        <IconButton
+          aria-label={unseenNewOrders ? `${unseenNewOrders} new orders` : 'No new orders'}
+          color="inherit"
+          size="medium"
+          onClick={() => navigate('/orders')}
+        >
+          <Badge badgeContent={unseenNewOrders} color="error" max={99}>
             <NotificationsNoneOutlined />
           </Badge>
         </IconButton>

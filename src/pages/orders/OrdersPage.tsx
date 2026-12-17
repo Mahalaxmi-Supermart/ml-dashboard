@@ -23,7 +23,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { ErrorAlert } from '../../components/common/ErrorAlert'
 import { useAppDispatch, useAppSelector } from '../../hooks/reduxHooks'
-import { fetchCountRequest, fetchListRequest } from '../../redux/reducers/ordersSlice'
+import { fetchCountRequest, fetchListRequest, markNewOrdersSeen } from '../../redux/reducers/ordersSlice'
 import {
   formatDateTime,
   formatMoney,
@@ -48,6 +48,7 @@ export function OrdersPage() {
   const navigate = useNavigate()
   const { pending, data: rows, error } = useAppSelector((s) => s.orders.ordersList)
   const count = useAppSelector((s) => s.orders.ordersCount.data)
+  const newOrdersTick = useAppSelector((s) => s.orders.newOrdersTick)
   const [statusFilter, setStatusFilter] = useState(ORDER_STATUS_FILTERS[1].value)
 
   const [searchInput, setSearchInput] = useState('')
@@ -79,10 +80,15 @@ export function OrdersPage() {
 
   const searchApplied = Boolean(listQuery.search)
 
+  // Re-runs when the poll spots a new order, so it shows up without a manual refresh.
   useEffect(() => {
     dispatch(fetchListRequest(listQuery))
     dispatch(fetchCountRequest(listQuery))
-  }, [dispatch, listQuery])
+  }, [dispatch, listQuery, newOrdersTick])
+
+  useEffect(() => {
+    dispatch(markNewOrdersSeen())
+  }, [dispatch, newOrdersTick])
 
   const handleChangePage = (_: unknown, newPage: number) => {
     setPage(newPage)

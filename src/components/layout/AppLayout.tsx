@@ -1,9 +1,13 @@
 import { Box } from '@mui/material'
 import { Outlet } from 'react-router-dom'
+import { useNewOrdersPoll } from '../../hooks/useNewOrdersPoll'
+import { NewOrderAlert } from './NewOrderAlert'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 
 export function AppLayout() {
+  useNewOrdersPoll()
+
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
       <Sidebar />
@@ -21,6 +25,7 @@ export function AppLayout() {
           <Outlet />
         </Box>
       </Box>
+      <NewOrderAlert />
     </Box>
   )
 }
