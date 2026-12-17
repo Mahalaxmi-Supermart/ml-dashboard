@@ -1,5 +1,5 @@
 import { call, put, takeLatest } from 'redux-saga/effects'
-import type { OrdersListQuery } from '../../pages/orders/ordersTypes'
+import { CONFIRMED_ORDERS_POLL_QUERY, type OrdersListQuery } from '../../pages/orders/ordersTypes'
 import {
   assignDeliveryPartnerFailure,
   assignDeliveryPartnerRequest,
@@ -16,6 +16,9 @@ import {
   fetchListFailure,
   fetchListRequest,
   fetchListSuccess,
+  pollConfirmedFailure,
+  pollConfirmedRequest,
+  pollConfirmedSuccess,
   updateOrderFailure,
   updateOrderRequest,
   updateOrderSuccess,
@@ -106,8 +109,21 @@ function* deliveryPartnersWorker() {
   }
 }
 
+function* pollConfirmedWorker() {
+  try {
+    const rows: Awaited<ReturnType<typeof fetchOrdersList>> = yield call(
+      fetchOrdersList,
+      CONFIRMED_ORDERS_POLL_QUERY,
+    )
+    yield put(pollConfirmedSuccess(rows))
+  } catch (err: unknown) {
+    yield put(pollConfirmedFailure(getApiErrorMessage(err)))
+  }
+}
+
 export function* ordersWatcher() {
   yield takeLatest(fetchListRequest.type, ordersListWorker)
+  yield takeLatest(pollConfirmedRequest.type, pollConfirmedWorker)
   yield takeLatest(fetchCountRequest.type, ordersCountWorker)
   yield takeLatest(fetchDetailRequest.type, orderDetailWorker)
   yield takeLatest(updateOrderRequest.type, updateOrderWorker)

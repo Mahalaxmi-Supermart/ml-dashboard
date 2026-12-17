@@ -23,6 +23,19 @@ export const defaultOrdersListQuery: OrdersListQuery = {
   status: null,
 }
 
+/** Orders paid for and waiting to be packed; polled to spot new ones. */
+export const CONFIRMED_ORDERS_POLL_QUERY: OrdersListQuery = {
+  page_no: 1,
+  page_size: 50,
+  sort_by: 'created_at',
+  sort_order: 'desc',
+  search: null,
+  status: 'CONFIRMED',
+}
+
+/** How often the staff dashboard checks for new orders. */
+export const NEW_ORDERS_POLL_MS = 20_000
+
 /** Must match ml-dashboard-backend src/consts/order.py */
 export type OrderStatus =
   | 'PENDING'
@@ -198,6 +211,16 @@ export interface OrdersState {
   updateOrder: AsyncState<OrderDetail | null>
   assignDeliveryPartner: AsyncState<OrderDetail | null>
   deliveryPartnersList: AsyncState<DeliveryPartner[]>
+  /** Orders awaiting packing, refreshed by the new-orders poll. */
+  confirmedOrders: AsyncState<Order[]>
+  /** False until the first poll result, which seeds the known set without alerting. */
+  confirmedPolled: boolean
+  /** Confirmed orders that arrived since the orders page was last viewed. */
+  newOrderIds: number[]
+  /** The most recent arrival, for the alert. */
+  lastNewOrder: Order | null
+  /** Increments on each arrival so listeners react once per batch of new orders. */
+  newOrdersTick: number
 }
 
 export interface UpdateOrderStatusPayload {

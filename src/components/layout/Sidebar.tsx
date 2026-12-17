@@ -5,8 +5,9 @@ import ConfirmationNumberOutlined from '@mui/icons-material/ConfirmationNumberOu
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined'
 import EmailOutlined from '@mui/icons-material/EmailOutlined'
 import PersonOutlined from '@mui/icons-material/PersonOutlined'
-import { Drawer, List, ListItemButton, ListItemIcon, ListItemText, Toolbar } from '@mui/material'
+import { Badge, Drawer, List, ListItemButton, ListItemIcon, ListItemText, Toolbar } from '@mui/material'
 import { Link as RouterLink, useLocation } from 'react-router-dom'
+import { useAppSelector } from '../../hooks/reduxHooks'
 import { sidebarActiveBg } from '../../theme/theme'
 
 const DRAWER_WIDTH = 264
@@ -43,6 +44,7 @@ export function Sidebar() {
   const membersSelected = pathname.startsWith('/members')
   const invitesSelected = pathname.startsWith('/invites')
   const customersSelected = pathname.startsWith('/customers')
+  const awaitingPacking = useAppSelector((s) => s.orders.confirmedOrders.data.length)
 
   return (
     <Drawer
@@ -90,7 +92,14 @@ export function Sidebar() {
           sx={itemSx}
         >
           <ListItemIcon>
-            <ShoppingBagOutlined fontSize="small" />
+            <Badge
+              badgeContent={awaitingPacking}
+              color="primary"
+              max={49}
+              title={awaitingPacking ? `${awaitingPacking} awaiting packing` : undefined}
+            >
+              <ShoppingBagOutlined fontSize="small" />
+            </Badge>
           </ListItemIcon>
           <ListItemText primary="Orders" slotProps={{ primary: { sx: { fontSize: '0.95rem' } } }} />
         </ListItemButton>
