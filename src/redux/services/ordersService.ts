@@ -66,6 +66,7 @@ function parseLineVariant(raw: unknown): OrderLineVariant | null {
   const qty = typeof raw.quantity === 'number' ? raw.quantity : Number(raw.quantity)
   return {
     id,
+    product_name: str(raw.product_name),
     name: typeof raw.name === 'string' ? raw.name : '',
     display_name: typeof raw.display_name === 'string' ? raw.display_name : null,
     sku: typeof raw.sku === 'string' ? raw.sku : null,
@@ -116,6 +117,7 @@ function parseOrder(raw: unknown): Order | null {
     order_number: typeof raw.order_number === 'string' ? raw.order_number : String(id),
     subtotal_amount: str(raw.subtotal_amount),
     discount_amount: str(raw.discount_amount),
+    delivery_fee: str(raw.delivery_fee),
     total_amount: str(raw.total_amount),
     status: typeof status === 'string' ? (status as Order['status']) : 'PENDING',
     reserved_till: typeof raw.reserved_till === 'string' ? raw.reserved_till : null,
@@ -158,6 +160,9 @@ function parsePayment(raw: unknown): OrderPayment | null {
     status: str(raw.status) ?? '',
     failure_reason: str(raw.failure_reason),
     paid_at: str(raw.paid_at),
+    refund_status: str(raw.refund_status),
+    refund_amount: str(raw.refund_amount),
+    refunded_at: str(raw.refunded_at),
     created_at: str(raw.created_at),
   }
 }
@@ -220,6 +225,7 @@ export function buildOrdersQueryParams(query: OrdersListQuery): Record<string, s
   const search = query.search?.trim()
   if (search && search.length >= 3) o.search = search
   if (query.status) o.status = query.status
+  if (query.customer_id) o.customer_id = query.customer_id
   return o
 }
 

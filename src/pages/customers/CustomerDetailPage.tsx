@@ -16,6 +16,7 @@ import {
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { useAppDispatch, useAppSelector } from '../../hooks/reduxHooks'
 import { fetchDetailRequest, clearSelectedCustomer } from '../../redux/reducers/customersSlice'
+import { CustomerOrdersCard } from './components/CustomerOrdersCard'
 
 export function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -68,83 +69,86 @@ export function CustomerDetailPage() {
       ) : customer ? (
         <Grid container spacing={3}>
           <Grid size={{ xs: 12, md: 8 }}>
-            <Card sx={{ p: 3, borderRadius: 3 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
-                General Information
-              </Typography>
-              <Grid container spacing={3}>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <Typography variant="caption" color="text.secondary">
-                    Full Name
-                  </Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                    {customer.name}
-                  </Typography>
+            <Stack spacing={3}>
+              <Card sx={{ p: 3, borderRadius: 3 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
+                  General Information
+                </Typography>
+                <Grid container spacing={3}>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <Typography variant="caption" color="text.secondary">
+                      Full Name
+                    </Typography>
+                    <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                      {customer.name}
+                    </Typography>
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <Typography variant="caption" color="text.secondary">
+                      Customer ID
+                    </Typography>
+                    <Typography variant="body1">#{customer.id}</Typography>
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <Typography variant="caption" color="text.secondary">
+                      Email Address
+                    </Typography>
+                    <Typography variant="body1">{customer.email_id}</Typography>
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <Typography variant="caption" color="text.secondary">
+                      Phone Number
+                    </Typography>
+                    <Typography variant="body1">{customer.phone_number || '-'}</Typography>
+                  </Grid>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <Typography variant="caption" color="text.secondary">
-                    Customer ID
-                  </Typography>
-                  <Typography variant="body1">#{customer.id}</Typography>
-                </Grid>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <Typography variant="caption" color="text.secondary">
-                    Email Address
-                  </Typography>
-                  <Typography variant="body1">{customer.email_id}</Typography>
-                </Grid>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <Typography variant="caption" color="text.secondary">
-                    Phone Number
-                  </Typography>
-                  <Typography variant="body1">{customer.phone_number || '-'}</Typography>
-                </Grid>
-              </Grid>
 
-              <Divider sx={{ my: 4 }} />
+                <Divider sx={{ my: 4 }} />
 
-              <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
-                Account Verification
-              </Typography>
-              <Grid container spacing={3}>
-                <Grid size={{ xs: 12, sm: 4 }}>
-                  <Stack spacing={1}>
-                    <Typography variant="caption" color="text.secondary">
-                      Email Verification
-                    </Typography>
-                    <Chip
-                      label={customer.is_email_verified ? 'Verified' : 'Pending'}
-                      color={customer.is_email_verified ? 'success' : 'warning'}
-                      sx={{ width: 'fit-content' }}
-                    />
-                  </Stack>
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
+                  Account Verification
+                </Typography>
+                <Grid container spacing={3}>
+                  <Grid size={{ xs: 12, sm: 4 }}>
+                    <Stack spacing={1}>
+                      <Typography variant="caption" color="text.secondary">
+                        Email Verification
+                      </Typography>
+                      <Chip
+                        label={customer.is_email_verified ? 'Verified' : 'Pending'}
+                        color={customer.is_email_verified ? 'success' : 'warning'}
+                        sx={{ width: 'fit-content' }}
+                      />
+                    </Stack>
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 4 }}>
+                    <Stack spacing={1}>
+                      <Typography variant="caption" color="text.secondary">
+                        Phone Verification
+                      </Typography>
+                      <Chip
+                        label={customer.is_phone_verified ? 'Verified' : 'Pending'}
+                        color={customer.is_phone_verified ? 'success' : 'warning'}
+                        sx={{ width: 'fit-content' }}
+                      />
+                    </Stack>
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 4 }}>
+                    <Stack spacing={1}>
+                      <Typography variant="caption" color="text.secondary">
+                        Status
+                      </Typography>
+                      <Chip
+                        label={customer.status === 1 ? 'Active' : 'Inactive'}
+                        color={customer.status === 1 ? 'success' : 'default'}
+                        sx={{ width: 'fit-content' }}
+                      />
+                    </Stack>
+                  </Grid>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 4 }}>
-                  <Stack spacing={1}>
-                    <Typography variant="caption" color="text.secondary">
-                      Phone Verification
-                    </Typography>
-                    <Chip
-                      label={customer.is_phone_verified ? 'Verified' : 'Pending'}
-                      color={customer.is_phone_verified ? 'success' : 'warning'}
-                      sx={{ width: 'fit-content' }}
-                    />
-                  </Stack>
-                </Grid>
-                <Grid size={{ xs: 12, sm: 4 }}>
-                  <Stack spacing={1}>
-                    <Typography variant="caption" color="text.secondary">
-                      Status
-                    </Typography>
-                    <Chip
-                      label={customer.status === 1 ? 'Active' : 'Inactive'}
-                      color={customer.status === 1 ? 'success' : 'default'}
-                      sx={{ width: 'fit-content' }}
-                    />
-                  </Stack>
-                </Grid>
-              </Grid>
-            </Card>
+              </Card>
+              <CustomerOrdersCard customerId={customer.id} />
+            </Stack>
           </Grid>
 
           <Grid size={{ xs: 12, md: 4 }}>

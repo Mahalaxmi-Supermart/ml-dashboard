@@ -1,4 +1,4 @@
-import type { OrderAddress, OrderStatus, ShipmentStatus } from './ordersTypes'
+import type { Order, OrderAddress, OrderStatus, ShipmentStatus } from './ordersTypes'
 
 type ChipColor = 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning'
 
@@ -83,6 +83,28 @@ export function paymentStatusColor(status: string): ChipColor {
       return 'info'
     default:
       return 'default'
+  }
+}
+
+/** "Rice 1kg × 2; Salt × 1" */
+export function lineItemsSummary(order: Order): string {
+  const lines = order.product_variants
+  if (!lines.length) return '—'
+  const parts = lines.map((v) => {
+    const label = (v.display_name?.trim() || v.name || 'Item').trim()
+    return `${label} × ${v.quantity}`
+  })
+  return parts.join('; ')
+}
+
+export function refundStatusLabel(status: string): string {
+  switch (status) {
+    case 'PROCESSED':
+      return 'Refund processed'
+    case 'FAILED':
+      return 'Refund failed, retry from Razorpay'
+    default:
+      return 'Refund in progress'
   }
 }
 

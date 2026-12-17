@@ -507,6 +507,7 @@ function mapToProductVariantDetail(
     unit_number: toNumber(raw.unit_number ?? raw.unitNumber),
     cost_price: toNumber(raw.cost_price ?? raw.costPrice),
     selling_price: toNumber(raw.selling_price ?? raw.sellingPrice),
+    mrp: raw.mrp === null || raw.mrp === undefined || raw.mrp === '' ? null : toNumber(raw.mrp),
     cart_allowed_quantity: (() => {
       const v =
         raw.cart_allowed_quantity ?? raw.cartAllowedQuantity ?? raw.max_cart_quantity

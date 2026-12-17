@@ -147,6 +147,8 @@ export interface ProductVariantFormValues {
   unit_number: number
   cost_price: number
   selling_price: number
+  /** Optional MRP; shown struck through in the app when above the selling price. */
+  mrp: number | null
   /** When true, `cart_allowed_quantity` is sent in the API body; when false, the key is omitted. */
   cart_allowed_quantity_enabled: boolean
   cart_allowed_quantity: number
@@ -165,6 +167,8 @@ export interface ProductVariantUpsertPayload {
   unit_number: number
   cost_price: number
   selling_price: number
+  /** null clears it. */
+  mrp: number | null
   /** Only present when enforcing a per-cart limit. */
   cart_allowed_quantity?: number
   /** Only sent on create. Omitted on variant update — use inventory adjustment instead. */
@@ -192,6 +196,7 @@ export interface ProductVariantDetail {
   unit_number: number
   cost_price: number
   selling_price: number
+  mrp: number | null
   /** Undefined when API does not set a per-cart limit. */
   cart_allowed_quantity?: number
   /** From `inventory_stock.quantity_available` (sellable / available stock). */
@@ -213,6 +218,7 @@ export function emptyProductVariantFormValues(): ProductVariantFormValues {
     unit_number: 0,
     cost_price: 0,
     selling_price: 0,
+    mrp: null,
     cart_allowed_quantity_enabled: false,
     cart_allowed_quantity: 1,
     quantity: 0,
@@ -252,6 +258,7 @@ export function productVariantFormValuesToPayload(
     unit_number: values.unit_number,
     cost_price: values.cost_price,
     selling_price: values.selling_price,
+    mrp: values.mrp,
   }
   if (includeQuantity) {
     payload.quantity = values.quantity
@@ -285,6 +292,7 @@ export function productVariantDetailToFormValues(
     unit_number: detail.unit_number,
     cost_price: detail.cost_price,
     selling_price: detail.selling_price,
+    mrp: detail.mrp,
     cart_allowed_quantity_enabled: hasCartLimit,
     cart_allowed_quantity: hasCartLimit ? (detail.cart_allowed_quantity ?? 1) : 1,
     quantity: detail.quantity,
