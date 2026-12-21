@@ -1,0 +1,60 @@
+name: Deploy ml-dashboard
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-ml-dashboard
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # The API URLs are baked into the bundle at build time; without them the build would
+      # silently point at localhost.
+      - name: Build
+        env:
+          VITE_AUTH_API_BASE_URL: ${{ vars.VITE_AUTH_API_BASE_URL }}
+          VITE_DASHBOARD_API_BASE_URL: ${{ vars.VITE_DASHBOARD_API_BASE_URL }}
+        run: |
+          test -n "$VITE_AUTH_API_BASE_URL" && test -n "$VITE_DASHBOARD_API_BASE_URL" \
+            || { echo "Set the VITE_* repository variables"; exit 1; }
+          npm run build
+
+      # Each build goes into its own release folder; nginx serves the `current` symlink, which
+      # is switched in one step so visitors never see a half-uploaded build. The last three
+      # releases are kept for rollback.
+      - name: Upload to droplet
+        env:
+          HOST: ${{ secrets.DROPLET_HOST }}
+          USER: ${{ secrets.DROPLET_USER }}
+          SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+          base=/var/www/ml-dashboard
+          release=$base/releases/$GITHUB_SHA
+          ssh "$USER@$HOST" "mkdir -p $release"
+          rsync -az --delete dist/ "$USER@$HOST:$release/"
+          ssh "$USER@$HOST" "ln -sfn $release $base/current.tmp && mv -Tf $base/current.tmp $base/current \
+            && ls -1dt $base/releases/* | tail -n +4 | xargs -r rm -rf"
+
+      - name: Check the site
+        run: curl -fsS -o /dev/null "${{ vars.DASHBOARD_URL }}"
