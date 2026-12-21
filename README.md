@@ -1,3 +1,26 @@
+# ML Dashboard
+
+## Deployment
+
+Every push to `main` runs `.github/workflows/deploy.yml`: it builds the app and uploads `dist/` to
+the droplet, where nginx serves it at https://dashboard.206-189-128-120.sslip.io. It can also be
+run by hand from the Actions tab.
+
+It needs these repository settings:
+
+| Kind | Name | Value |
+|---|---|---|
+| Variable | `VITE_AUTH_API_BASE_URL` | `https://auth.206-189-128-120.sslip.io` |
+| Variable | `VITE_DASHBOARD_API_BASE_URL` | `https://api.206-189-128-120.sslip.io/ml-dashboard` |
+| Variable | `DASHBOARD_URL` | `https://dashboard.206-189-128-120.sslip.io/` |
+| Secret | `DROPLET_HOST`, `DROPLET_USER`, `DROPLET_SSH_KEY` | same as the backend and auth repos |
+
+Releases live in `/var/www/ml-dashboard/releases/<commit>` and `current` points at the live one.
+To roll back, point `current` at an earlier release:
+`ln -sfn /var/www/ml-dashboard/releases/<commit> /var/www/ml-dashboard/current`.
+
+The nginx and HTTPS setup is documented in ml-dashboard-backend's `deploy/README.md`.
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
