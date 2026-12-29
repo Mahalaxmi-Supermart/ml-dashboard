@@ -1,6 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '../components/layout/AppLayout'
 import { DeliveryLayout } from '../components/layout/DeliveryLayout'
+import { BannerEditPage } from '../pages/banners/BannerEditPage'
+import { BannerNewPage } from '../pages/banners/BannerNewPage'
+import { BannersPage } from '../pages/banners/BannersPage'
 import { CategoriesPage } from '../pages/categories/CategoriesPage'
 import { CategoryEditPage } from '../pages/categories/CategoryEditPage'
 import { CategoryNewPage } from '../pages/categories/CategoryNewPage'
@@ -57,6 +60,9 @@ export function AppRouter() {
         <Route path="coupons" element={<CouponsPage />} />
         <Route path="coupons/new" element={<CouponNewPage />} />
         <Route path="coupons/:id/edit" element={<CouponEditPage />} />
+        <Route path="banners" element={<BannersPage />} />
+        <Route path="banners/new" element={<BannerNewPage />} />
+        <Route path="banners/:id/edit" element={<BannerEditPage />} />
         <Route path="members" element={<MembersPage />} />
         <Route path="members/new" element={<MemberNewPage />} />
         <Route path="members/:id/edit" element={<MemberEditPage />} />

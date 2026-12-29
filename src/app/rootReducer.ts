@@ -8,6 +8,7 @@ import membersReducer from '../redux/reducers/membersSlice'
 import invitesReducer from '../redux/reducers/invitesSlice'
 import customersReducer from '../redux/reducers/customersSlice'
 import deliveriesReducer from '../redux/reducers/deliveriesSlice'
+import bannersReducer from '../redux/reducers/bannersSlice'
 
 export const rootReducer = combineReducers({
   auth: authReducer,
@@ -19,6 +20,7 @@ export const rootReducer = combineReducers({
   invites: invitesReducer,
   customers: customersReducer,
   deliveries: deliveriesReducer,
+  banners: bannersReducer,
 })
 
 export type RootReducer = typeof rootReducer

@@ -113,6 +113,18 @@ function resolveContentType(file: File): string {
   return 'image/jpeg'
 }
 
+/** Uploads a banner image and returns its public URL (banners store the URL, not a media record). */
+export async function uploadBannerImage(file: File): Promise<string> {
+  const content_type = resolveContentType(file)
+  const { upload_url, public_url, upload_headers } = await requestMediaUploadUrl({
+    filename: resolveFilename(file),
+    content_type,
+    type: MEDIA_UPLOAD_SCOPE.BANNER,
+  })
+  await uploadFileToPresignedUrl(upload_url, file, content_type, upload_headers)
+  return public_url
+}
+
 export async function uploadProductImage(params: {
   productId: string
   file: File
