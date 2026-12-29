@@ -3,6 +3,7 @@ export const MEDIA_UPLOAD_SCOPE = {
   PRODUCT: 'PRODUCT',
   PRODUCT_VARIANT: 'PRODUCT_VARIANT',
   CATEGORY: 'CATEGORY',
+  BANNER: 'BANNER',
 } as const
 
 export type MediaUploadScope = (typeof MEDIA_UPLOAD_SCOPE)[keyof typeof MEDIA_UPLOAD_SCOPE]
