@@ -21,6 +21,10 @@ export interface MediaUploadUrlPayload {
 export interface MediaUploadUrlResult {
   upload_url: string
   object_key: string
+  /** Where the image is served from once uploaded; stored on the media record. */
+  public_url: string
+  /** Extra headers the PUT must send (the public-read ACL is part of the signature). */
+  upload_headers: Record<string, string>
 }
 
 export interface CreateMediaPayload {
@@ -48,8 +52,20 @@ function parseUploadUrlResponse(body: unknown): MediaUploadUrlResult {
       : typeof data.objectKey === 'string'
         ? data.objectKey
         : ''
-  if (!uploadUrl || !objectKey) throw new Error('Invalid upload URL response')
-  return { upload_url: uploadUrl, object_key: objectKey }
+  const publicUrl = typeof data.public_url === 'string' ? data.public_url : ''
+  if (!uploadUrl || !objectKey || !publicUrl) throw new Error('Invalid upload URL response')
+  const uploadHeaders: Record<string, string> = {}
+  if (isRecord(data.upload_headers)) {
+    for (const [k, v] of Object.entries(data.upload_headers)) {
+      if (typeof v === 'string') uploadHeaders[k] = v
+    }
+  }
+  return {
+    upload_url: uploadUrl,
+    object_key: objectKey,
+    public_url: publicUrl,
+    upload_headers: uploadHeaders,
+  }
 }
 
 export async function requestMediaUploadUrl(
@@ -70,9 +86,11 @@ export async function uploadFileToPresignedUrl(
   uploadUrl: string,
   file: File,
   contentType: string,
+  extraHeaders: Record<string, string> = {},
 ): Promise<void> {
   await axios.put(uploadUrl, file, {
     headers: {
+      ...extraHeaders,
       'Content-Type': contentType,
     },
     maxBodyLength: Infinity,
@@ -109,19 +127,19 @@ export async function uploadProductImage(params: {
   const filename = resolveFilename(file)
   const content_type = resolveContentType(file)
 
-  const { upload_url, object_key } = await requestMediaUploadUrl({
+  const { upload_url, public_url, upload_headers } = await requestMediaUploadUrl({
     filename,
     content_type,
     type: MEDIA_UPLOAD_SCOPE.PRODUCT,
   })
 
-  await uploadFileToPresignedUrl(upload_url, file, content_type)
+  await uploadFileToPresignedUrl(upload_url, file, content_type, upload_headers)
 
   await createMediaRecord({
     entity_type: MEDIA_ENTITY_TYPE.PRODUCT,
     entity_id: entityId,
     type: MEDIA_RECORD_TYPE.IMAGE,
-    url: object_key,
+    url: public_url,
     name: productName.trim() || filename,
     status: MEDIA_RECORD_STATUS.ACTIVE,
   })
@@ -141,19 +159,19 @@ export async function uploadProductVariantImage(params: {
   const filename = resolveFilename(file)
   const content_type = resolveContentType(file)
 
-  const { upload_url, object_key } = await requestMediaUploadUrl({
+  const { upload_url, public_url, upload_headers } = await requestMediaUploadUrl({
     filename,
     content_type,
     type: MEDIA_UPLOAD_SCOPE.PRODUCT_VARIANT,
   })
 
-  await uploadFileToPresignedUrl(upload_url, file, content_type)
+  await uploadFileToPresignedUrl(upload_url, file, content_type, upload_headers)
 
   await createMediaRecord({
     entity_type: MEDIA_ENTITY_TYPE.PRODUCT_VARIANT,
     entity_id: entityId,
     type: MEDIA_RECORD_TYPE.IMAGE,
-    url: object_key,
+    url: public_url,
     name: displayName.trim() || filename,
     status: MEDIA_RECORD_STATUS.ACTIVE,
   })
