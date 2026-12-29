@@ -9,6 +9,7 @@ import { invitesWatcher } from '../redux/sagas/invitesSaga'
 import { customersWatcher } from '../redux/sagas/customersSaga'
 import { deliveriesWatcher } from '../redux/sagas/deliveriesSaga'
 import { bannersWatcher } from '../redux/sagas/bannersSaga'
+import { dailyEssentialsWatcher } from '../redux/sagas/dailyEssentialsSaga'
 
 export default function* rootSaga() {
   yield all([
@@ -22,5 +23,6 @@ export default function* rootSaga() {
     customersWatcher(),
     deliveriesWatcher(),
     bannersWatcher(),
+    dailyEssentialsWatcher(),
   ])
 }

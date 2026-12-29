@@ -16,7 +16,7 @@ import { useRef, useState, type ChangeEvent, type FormEventHandler } from 'react
 import { Controller, type UseFormReturn } from 'react-hook-form'
 import { Link as RouterLink } from 'react-router-dom'
 import { ErrorAlert } from '../../../components/common/ErrorAlert'
-import { apiErrorMessage } from '../../../redux/services/bannersService'
+import { apiErrorMessage } from '../../../utils/apiErrorMessage'
 import { uploadBannerImage } from '../../../redux/services/mediasService'
 import type { Category } from '../../categories/categoriesTypes'
 import type { BannerFormValues } from '../bannersTypes'

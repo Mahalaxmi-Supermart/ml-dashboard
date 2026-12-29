@@ -5,6 +5,7 @@ import { BannerEditPage } from '../pages/banners/BannerEditPage'
 import { BannerNewPage } from '../pages/banners/BannerNewPage'
 import { BannersPage } from '../pages/banners/BannersPage'
 import { CategoriesPage } from '../pages/categories/CategoriesPage'
+import { DailyEssentialsPage } from '../pages/dailyEssentials/DailyEssentialsPage'
 import { CategoryEditPage } from '../pages/categories/CategoryEditPage'
 import { CategoryNewPage } from '../pages/categories/CategoryNewPage'
 import { OrdersPage } from '../pages/orders/OrdersPage'
@@ -60,6 +61,7 @@ export function AppRouter() {
         <Route path="coupons" element={<CouponsPage />} />
         <Route path="coupons/new" element={<CouponNewPage />} />
         <Route path="coupons/:id/edit" element={<CouponEditPage />} />
+        <Route path="daily-essentials" element={<DailyEssentialsPage />} />
         <Route path="banners" element={<BannersPage />} />
         <Route path="banners/new" element={<BannerNewPage />} />
         <Route path="banners/:id/edit" element={<BannerEditPage />} />

@@ -85,7 +85,7 @@ export async function updateCoupon(couponId: number, body: Partial<CouponFormVal
   if ('valid_from' in body) payload.valid_from = body.valid_from ? new Date(body.valid_from).toISOString() : null
   if ('valid_till' in body) payload.valid_till = body.valid_till ? new Date(body.valid_till).toISOString() : null
 
-  const { data } = await dashboardAxiosInstance.put<unknown>(`/coupons/${couponId}`, payload)
+  const { data } = await dashboardAxiosInstance.put<unknown>(`/coupons/${couponId}/`, payload)
   if (isRecord(data) && isRecord(data.data) && isRecord(data.data.coupon)) {
     return data.data.coupon as unknown as Coupon
   }
@@ -93,5 +93,5 @@ export async function updateCoupon(couponId: number, body: Partial<CouponFormVal
 }
 
 export async function deleteCoupon(couponId: number): Promise<void> {
-  await dashboardAxiosInstance.delete(`/coupons/${couponId}`)
+  await dashboardAxiosInstance.delete(`/coupons/${couponId}/`)
 }
