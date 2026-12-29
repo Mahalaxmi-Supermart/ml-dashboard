@@ -105,6 +105,6 @@ export async function updateCategory(
   id: number,
   body: CategoryUpsertPayload,
 ): Promise<Category> {
-  const { data } = await dashboardAxiosInstance.put<unknown>(`/categories/${id}`, body)
+  const { data } = await dashboardAxiosInstance.put<unknown>(`/categories/${id}/`, body)
   return normalizeCategoryMutationResponse(data)
 }

@@ -16,8 +16,8 @@ import {
   saveBannerSuccess,
   type SaveBannerRequest,
 } from '../reducers/bannersSlice'
+import { apiErrorMessage } from '../../utils/apiErrorMessage'
 import {
-  apiErrorMessage,
   createBanner,
   deleteBanner,
   fetchBannerById,

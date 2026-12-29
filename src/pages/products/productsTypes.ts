@@ -48,6 +48,10 @@ export interface ProductUpsertPayload {
   category_id: number
   brand: string
   is_published: boolean
+  /** Shown in the app's Daily Essentials section. */
+  daily_essential: boolean
+  /** 1 enabled, 2 disabled. Only sent on edit when it changes (the API rejects a no-op). */
+  status?: number
 }
 
 export interface ProductFormValues {
@@ -57,6 +61,7 @@ export interface ProductFormValues {
   category_id: string
   brand: string
   enabled: boolean
+  daily_essential: boolean
 }
 
 export const emptyProductFormValues: ProductFormValues = {
@@ -65,6 +70,7 @@ export const emptyProductFormValues: ProductFormValues = {
   category_id: '',
   brand: '',
   enabled: true,
+  daily_essential: false,
 }
 
 export function productFormValuesToPayload(values: ProductFormValues): ProductUpsertPayload {
@@ -75,6 +81,7 @@ export function productFormValuesToPayload(values: ProductFormValues): ProductUp
     category_id: Number.isNaN(categoryId) ? 0 : categoryId,
     brand: values.brand.trim(),
     is_published: values.enabled,
+    daily_essential: values.daily_essential,
   }
 }
 
@@ -94,7 +101,8 @@ export interface ProductDetail {
   category_id: number
   brand: string
   enabled: boolean
-  /** Resolved from API `medias` when present. */
+  daily_essential: boolean
+  /** Product image: its own media, else the first variant's. */
   imageUrl: string | null
   variants: ProductVariantSummary[]
 }
@@ -106,6 +114,7 @@ export function productDetailToFormValues(detail: ProductDetail): ProductFormVal
     category_id: String(detail.category_id),
     brand: detail.brand,
     enabled: detail.enabled,
+    daily_essential: detail.daily_essential,
   }
 }
 

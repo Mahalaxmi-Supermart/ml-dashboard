@@ -234,6 +234,24 @@ export function ProductUpsertForm({
                         )}
                       />
                     </Grid>
+                    <Grid size={{ xs: 12 }}>
+                      <Controller
+                        name="daily_essential"
+                        control={control}
+                        render={({ field }) => (
+                          <FormControlLabel
+                            control={
+                              <Switch
+                                checked={field.value}
+                                onChange={(_, v) => field.onChange(v)}
+                                color="primary"
+                              />
+                            }
+                            label="Show in Daily Essentials (app home screen)"
+                          />
+                        )}
+                      />
+                    </Grid>
                     {additionalFields}
                   </Grid>
                 </Box>

@@ -6,6 +6,7 @@ import PeopleOutlined from '@mui/icons-material/PeopleOutlined'
 import EmailOutlined from '@mui/icons-material/EmailOutlined'
 import PersonOutlined from '@mui/icons-material/PersonOutlined'
 import ViewCarouselOutlined from '@mui/icons-material/ViewCarouselOutlined'
+import StarOutlineOutlined from '@mui/icons-material/StarOutlineOutlined'
 import { Badge, Drawer, List, ListItemButton, ListItemIcon, ListItemText, Toolbar } from '@mui/material'
 import { Link as RouterLink, useLocation } from 'react-router-dom'
 import { useAppSelector } from '../../hooks/reduxHooks'
@@ -43,6 +44,7 @@ export function Sidebar() {
   const ordersSelected = pathname.startsWith('/orders')
   const couponsSelected = pathname.startsWith('/coupons')
   const bannersSelected = pathname.startsWith('/banners')
+  const essentialsSelected = pathname.startsWith('/daily-essentials')
   const membersSelected = pathname.startsWith('/members')
   const invitesSelected = pathname.startsWith('/invites')
   const customersSelected = pathname.startsWith('/customers')
@@ -86,6 +88,17 @@ export function Sidebar() {
             <CategoryOutlined fontSize="small" />
           </ListItemIcon>
           <ListItemText primary="Categories" slotProps={{ primary: { sx: { fontSize: '0.95rem' } } }} />
+        </ListItemButton>
+        <ListItemButton
+          component={RouterLink}
+          to="/daily-essentials"
+          selected={essentialsSelected}
+          sx={itemSx}
+        >
+          <ListItemIcon>
+            <StarOutlineOutlined fontSize="small" />
+          </ListItemIcon>
+          <ListItemText primary="Daily Essentials" slotProps={{ primary: { sx: { fontSize: '0.95rem' } } }} />
         </ListItemButton>
         <ListItemButton
           component={RouterLink}

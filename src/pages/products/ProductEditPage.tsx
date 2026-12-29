@@ -50,6 +50,7 @@ export function ProductEditPage() {
       category_id: '',
       brand: '',
       enabled: true,
+      daily_essential: false,
     },
   })
 
@@ -91,12 +92,12 @@ export function ProductEditPage() {
 
   const onValid = (values: ProductFormValues) => {
     if (invalidId) return
-    dispatch(
-      updateProductRequest({
-        productId,
-        body: productFormValuesToPayload(values),
-      }),
-    )
+    const body = productFormValuesToPayload(values)
+    // The API toggles availability through `status`, and refuses one that doesn't change.
+    if (selected.data && values.enabled !== selected.data.enabled) {
+      body.status = values.enabled ? 1 : 2
+    }
+    dispatch(updateProductRequest({ productId, body }))
   }
 
   const confirmDelete = () => {

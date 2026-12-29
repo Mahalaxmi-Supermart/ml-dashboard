@@ -367,7 +367,18 @@ export function ProductsPage() {
                             />
                             <Box>
                               <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                                {isVariant ? (r.displayName?.trim() || r.name) : r.name}
+                                <Link
+                                  component={RouterLink}
+                                  to={
+                                    isVariant && parentProductId
+                                      ? `/products/${parentProductId}/variants/${r.variantApiId ?? r.id.split('-').slice(1).join('-')}/edit`
+                                      : `/products/${r.id}/edit`
+                                  }
+                                  underline="hover"
+                                  color="inherit"
+                                >
+                                  {isVariant ? (r.displayName?.trim() || r.name) : r.name}
+                                </Link>
                                 {hasVariants && !isVariant ? (
                                   <Typography
                                     component="span"

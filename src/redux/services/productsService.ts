@@ -51,6 +51,28 @@ function firstMediaUrl(entity: Record<string, unknown>): string | undefined {
   )
 }
 
+/** `attributes_json.image` on a variant (how seeded and app-side images are stored). */
+function attributesImage(variant: Record<string, unknown>): string | undefined {
+  const a = variant.attributes_json ?? variant.attributesJson
+  return isRecord(a) ? pickString(a.image) : undefined
+}
+
+/**
+ * The image to show for a product: its own media, else the first variant that has one
+ * (media record or `attributes_json.image`). Same order the app uses.
+ */
+export function productImageUrl(p: Record<string, unknown>): string | undefined {
+  const own = pickString(firstMediaUrl(p), p.image_url, p.imageUrl, p.thumbnail, p.thumbnail_url, p.image)
+  if (own) return own
+  const variants = Array.isArray(p.variants) ? p.variants : []
+  for (const v of variants) {
+    if (!isRecord(v)) continue
+    const url = pickString(firstMediaUrl(v), attributesImage(v))
+    if (url) return url
+  }
+  return undefined
+}
+
 /** All image URLs from `medias[]` on a product or variant. */
 function allMediaUrls(entity: Record<string, unknown>): string[] {
   const medias = entity.medias
@@ -115,16 +137,7 @@ function mapDtoToProduct(raw: unknown, index: number): ProductRow {
   const category = String(
     r.category ?? r.category_name ?? r.categoryName ?? r.type ?? '—',
   )
-  const imageUrl =
-    pickString(
-      firstMediaUrl(r),
-      r.image_url,
-      r.imageUrl,
-      r.thumbnail,
-      r.thumbnail_url,
-      r.thumbnailUrl,
-      r.image,
-    ) ?? null
+  const imageUrl = pickString(productImageUrl(r), r.thumbnailUrl) ?? null
   const sku =
     pickString(
       r.sku,
@@ -210,16 +223,7 @@ function mapVariantToRow(
     brand,
     category_id,
     category,
-    imageUrl:
-      pickString(
-        firstMediaUrl(v),
-        firstMediaUrl(product),
-        product.image_url,
-        product.imageUrl,
-        product.thumbnail,
-        product.thumbnail_url,
-        product.image,
-      ) ?? null,
+    imageUrl: pickString(firstMediaUrl(v), attributesImage(v), productImageUrl(product)) ?? null,
     sku,
     stockCount: qtyAvailable,
     stockMax,
@@ -368,15 +372,7 @@ function mapToProductDetail(p: Record<string, unknown>): ProductDetail {
     if (row) variants.push(row)
   })
   const categoryId = toNumber(p.category_id ?? p.categoryId)
-  const imageUrl =
-    pickString(
-      firstMediaUrl(p),
-      p.image_url,
-      p.imageUrl,
-      p.thumbnail,
-      p.thumbnail_url,
-      p.image,
-    ) ?? null
+  const imageUrl = productImageUrl(p) ?? null
   return {
     id,
     name: String(p.name ?? ''),
@@ -384,6 +380,7 @@ function mapToProductDetail(p: Record<string, unknown>): ProductDetail {
     category_id: categoryId,
     brand: pickString(p.brand, p.brand_name, p.brandName) ?? '',
     enabled: resolvePublishStatusFromEntity(p) === 'published',
+    daily_essential: p.daily_essential === true,
     imageUrl,
     variants,
   }
@@ -444,7 +441,7 @@ export async function updateProduct(
   body: ProductUpsertPayload,
 ): Promise<ProductDetail> {
   const { data } = await dashboardAxiosInstance.put<unknown>(
-    `/products/${encodeURIComponent(productId)}`,
+    `/products/${encodeURIComponent(productId)}/`,
     body,
   )
   const detail = normalizeProductDetailResponse(data)
@@ -457,7 +454,7 @@ export async function deleteProductVariant(
   variantId: string,
 ): Promise<void> {
   await dashboardAxiosInstance.delete(
-    `/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`,
+    `/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}/`,
   )
 }
 
@@ -590,7 +587,7 @@ export async function updateProductVariant(
   body: ProductVariantUpsertPayload,
 ): Promise<ProductVariantDetail> {
   const { data } = await dashboardAxiosInstance.put<unknown>(
-    `/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`,
+    `/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}/`,
     body,
   )
   const detail = normalizeSingleVariantResponse(data, productId)
