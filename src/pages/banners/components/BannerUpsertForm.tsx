@@ -1,9 +1,11 @@
 import ViewCarouselOutlined from '@mui/icons-material/ViewCarouselOutlined'
 import {
+  Alert,
   Box,
   Button,
   CircularProgress,
   FormControlLabel,
+  FormHelperText,
   Grid,
   MenuItem,
   Paper,
@@ -16,15 +18,24 @@ import { useRef, useState, type ChangeEvent, type FormEventHandler } from 'react
 import { Controller, type UseFormReturn } from 'react-hook-form'
 import { Link as RouterLink } from 'react-router-dom'
 import { ErrorAlert } from '../../../components/common/ErrorAlert'
-import { apiErrorMessage } from '../../../utils/apiErrorMessage'
 import { uploadBannerImage } from '../../../redux/services/mediasService'
+import { apiErrorMessage } from '../../../utils/apiErrorMessage'
 import type { Category } from '../../categories/categoriesTypes'
-import type { BannerFormValues } from '../bannersTypes'
+import { BANNER_ASPECT, BANNER_SIZE_HINT, type BannerFormValues } from '../bannersTypes'
 import { BannerPreview } from './BannerPreview'
 
 const FORM_ID = 'banner-upsert-form'
-const HEX = /^#[0-9A-Fa-f]{6}$/
 const helper = { formHelperText: { sx: { minHeight: '1.25rem', m: 0 } } }
+
+/** Shape of an image, for warning when it will be cropped noticeably in the app. */
+function readAspect(url: string): Promise<number | null> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve(img.naturalHeight ? img.naturalWidth / img.naturalHeight : null)
+    img.onerror = () => resolve(null)
+    img.src = url
+  })
+}
 
 type BannerUpsertFormProps = {
   form: UseFormReturn<BannerFormValues>
@@ -47,11 +58,12 @@ export function BannerUpsertForm({
   submitLabel,
   pendingLabel,
 }: BannerUpsertFormProps) {
-  const { control, watch, setValue, getValues } = form
-  const values = watch()
+  const { control, watch, setValue, getValues, formState } = form
+  const imageUrl = watch('image_url')
   const fileInput = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const [aspect, setAspect] = useState<{ url: string; value: number | null } | null>(null)
 
   const onPickImage = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -60,7 +72,9 @@ export function BannerUpsertForm({
     setUploading(true)
     setUploadError(null)
     try {
-      setValue('image_url', await uploadBannerImage(file), { shouldDirty: true })
+      const url = await uploadBannerImage(file)
+      setValue('image_url', url, { shouldDirty: true, shouldValidate: true })
+      setAspect({ url, value: await readAspect(url) })
     } catch (err: unknown) {
       // No response at all means the browser blocked the upload to Spaces.
       const blocked = axios.isAxiosError(err) && !err.response
@@ -74,34 +88,26 @@ export function BannerUpsertForm({
     }
   }
 
-  const color = HEX.test(values.background_color) ? values.background_color : '#1E3C72'
+  // Only judged for images uploaded in this session; saved banners were already accepted.
+  const shapeOff =
+    aspect && aspect.url === imageUrl && aspect.value !== null && Math.abs(aspect.value / BANNER_ASPECT - 1) > 0.15
 
   return (
     <Box>
       <Grid container spacing={{ xs: 3, md: 4 }} sx={{ alignItems: 'flex-start' }}>
         <Grid size={{ xs: 12, md: 4 }} sx={{ maxWidth: { md: 400 }, flexShrink: 0 }}>
           <Typography variant="h5" component="h2" sx={{ fontWeight: 700, mb: 1.5 }}>
-            Preview
+            Banner image
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2, lineHeight: 1.65 }}>
-            How the banner looks on the app's home screen. Banners slide one after another in display
-            order; tapping one opens the linked category.
+          <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.65 }}>
+            The whole banner is this one image: put any text, prices or buttons in the artwork
+            itself. Customers can tap anywhere on it to open the linked category.
           </Typography>
-          <BannerPreview
-            title={values.title}
-            subtitle={values.subtitle}
-            buttonText={values.button_text}
-            imageUrl={values.image_url}
-            backgroundColor={color}
-          />
           <ViewCarouselOutlined sx={{ fontSize: 44, color: 'action.disabled', opacity: 0.45, mt: 2 }} aria-hidden />
         </Grid>
 
         <Grid size={{ xs: 12, md: 8 }} sx={{ minWidth: 0, flex: 1 }}>
-          <Paper
-            elevation={0}
-            sx={{ p: { xs: 2.5, sm: 3.5 }, border: 1, borderColor: 'divider', borderRadius: 3 }}
-          >
+          <Paper elevation={0} sx={{ p: { xs: 2.5, sm: 3.5 }, border: 1, borderColor: 'divider', borderRadius: 3 }}>
             {loading ? (
               <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 280 }}>
                 <CircularProgress color="primary" size={40} />
@@ -113,92 +119,24 @@ export function BannerUpsertForm({
                   <Grid container spacing={2.5}>
                     <Grid size={{ xs: 12 }}>
                       <Controller
-                        name="title"
+                        name="image_url"
                         control={control}
-                        rules={{
-                          required: 'Title is required',
-                          maxLength: { value: 255, message: 'At most 255 characters' },
-                        }}
-                        render={({ field, fieldState }) => (
-                          <TextField
-                            {...field}
-                            fullWidth
-                            label="Title"
-                            required
-                            autoFocus
-                            placeholder="Get Your Cravings Satisfied"
-                            error={Boolean(fieldState.error)}
-                            helperText={fieldState.error?.message ?? ' '}
-                            slotProps={helper}
-                          />
-                        )}
+                        rules={{ required: 'Upload the banner image' }}
+                        render={() => <></>}
                       />
-                    </Grid>
-                    <Grid size={{ xs: 12, sm: 8 }}>
-                      <Controller
-                        name="subtitle"
-                        control={control}
-                        rules={{ maxLength: { value: 255, message: 'At most 255 characters' } }}
-                        render={({ field, fieldState }) => (
-                          <TextField
-                            {...field}
-                            fullWidth
-                            label="Subtitle"
-                            placeholder="Up to 30% off on snacks"
-                            error={Boolean(fieldState.error)}
-                            helperText={fieldState.error?.message ?? 'Optional'}
-                            slotProps={helper}
-                          />
-                        )}
-                      />
-                    </Grid>
-                    <Grid size={{ xs: 12, sm: 4 }}>
-                      <Controller
-                        name="button_text"
-                        control={control}
-                        rules={{ maxLength: { value: 50, message: 'At most 50 characters' } }}
-                        render={({ field, fieldState }) => (
-                          <TextField
-                            {...field}
-                            fullWidth
-                            label="Button text"
-                            error={Boolean(fieldState.error)}
-                            helperText={fieldState.error?.message ?? 'Leave empty for no button'}
-                            slotProps={helper}
-                          />
-                        )}
-                      />
-                    </Grid>
-
-                    <Grid size={{ xs: 12 }}>
-                      <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                        Image
-                      </Typography>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-                        {values.image_url ? (
-                          <Box
-                            component="img"
-                            src={values.image_url}
-                            alt=""
-                            sx={{ width: 72, height: 72, objectFit: 'contain', borderRadius: 2, bgcolor: 'grey.100' }}
-                          />
-                        ) : null}
+                      <BannerPreview imageUrl={imageUrl} width={420} />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 1.5, flexWrap: 'wrap' }}>
                         <Button
-                          variant="outlined"
+                          variant={imageUrl ? 'outlined' : 'contained'}
                           onClick={() => fileInput.current?.click()}
                           disabled={uploading}
                           startIcon={uploading ? <CircularProgress size={16} /> : undefined}
                         >
-                          {uploading ? 'Uploading…' : values.image_url ? 'Replace image' : 'Upload image'}
+                          {uploading ? 'Uploading…' : imageUrl ? 'Replace image' : 'Upload image'}
                         </Button>
-                        {values.image_url && !uploading ? (
-                          <Button
-                            color="inherit"
-                            onClick={() => setValue('image_url', '', { shouldDirty: true })}
-                          >
-                            Remove
-                          </Button>
-                        ) : null}
+                        <Typography variant="caption" color="text.secondary">
+                          Best at {BANNER_SIZE_HINT} (about 2.7 : 1). PNG, JPEG or WebP, up to 5 MB.
+                        </Typography>
                         <input
                           ref={fileInput}
                           type="file"
@@ -207,39 +145,18 @@ export function BannerUpsertForm({
                           onChange={onPickImage}
                         />
                       </Box>
-                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                        PNG with a transparent background works best; it sits on the right of the banner.
-                      </Typography>
-                      <ErrorAlert error={uploadError} sx={{ mt: 1 }} />
+                      {formState.errors.image_url && !imageUrl ? (
+                        <FormHelperText error>{formState.errors.image_url.message}</FormHelperText>
+                      ) : null}
+                      {shapeOff ? (
+                        <Alert severity="warning" sx={{ mt: 1.5 }}>
+                          This image's shape differs from the banner's, so the app crops its edges as shown above.
+                          For a perfect fit use {BANNER_SIZE_HINT}.
+                        </Alert>
+                      ) : null}
+                      <ErrorAlert error={uploadError} sx={{ mt: 1.5 }} />
                     </Grid>
 
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                      <Controller
-                        name="background_color"
-                        control={control}
-                        rules={{ validate: (v) => (HEX.test(v) ? true : 'Use a colour like #1E3C72') }}
-                        render={({ field, fieldState }) => (
-                          <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-                            <Box
-                              component="input"
-                              type="color"
-                              value={color}
-                              onChange={(e: ChangeEvent<HTMLInputElement>) => field.onChange(e.target.value.toUpperCase())}
-                              aria-label="Pick background colour"
-                              sx={{ width: 56, height: 56, p: 0, border: 0, bgcolor: 'transparent', cursor: 'pointer' }}
-                            />
-                            <TextField
-                              {...field}
-                              fullWidth
-                              label="Background colour"
-                              error={Boolean(fieldState.error)}
-                              helperText={fieldState.error?.message ?? ' '}
-                              slotProps={helper}
-                            />
-                          </Box>
-                        )}
-                      />
-                    </Grid>
                     <Grid size={{ xs: 12, sm: 6 }}>
                       <Controller
                         name="category_id"
@@ -254,7 +171,7 @@ export function BannerUpsertForm({
                             slotProps={helper}
                           >
                             <MenuItem value="">
-                              <em>Nothing (banner only)</em>
+                              <em>Nothing (not tappable)</em>
                             </MenuItem>
                             {categories.map((c) => (
                               <MenuItem key={c.id} value={String(c.id)}>
@@ -265,8 +182,7 @@ export function BannerUpsertForm({
                         )}
                       />
                     </Grid>
-
-                    <Grid size={{ xs: 12, sm: 4 }}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                       <Controller
                         name="display_order"
                         control={control}
@@ -289,7 +205,7 @@ export function BannerUpsertForm({
                         )}
                       />
                     </Grid>
-                    <Grid size={{ xs: 12, sm: 4 }}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                       <Controller
                         name="starts_at"
                         control={control}
@@ -305,7 +221,7 @@ export function BannerUpsertForm({
                         )}
                       />
                     </Grid>
-                    <Grid size={{ xs: 12, sm: 4 }}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                       <Controller
                         name="ends_at"
                         control={control}
