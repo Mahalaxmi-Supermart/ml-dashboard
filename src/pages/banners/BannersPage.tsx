@@ -151,14 +151,7 @@ export function BannersPage() {
                   return (
                     <TableRow key={b.id} hover>
                       <TableCell>
-                        <BannerPreview
-                          title={b.title}
-                          subtitle={b.subtitle}
-                          buttonText={b.button_text}
-                          imageUrl={b.image_url}
-                          backgroundColor={b.background_color}
-                          width={240}
-                        />
+                        <BannerPreview imageUrl={b.image_url} width={240} />
                       </TableCell>
                       <TableCell>
                         <Typography variant="body2">
@@ -230,8 +223,7 @@ export function BannersPage() {
         <DialogTitle>Delete this banner?</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            “{deleting?.title}” is removed from the app straight away. To hide it for now, deactivate it
-            instead.
+            The banner is removed from the app straight away. To hide it for now, deactivate it instead.
           </DialogContentText>
         </DialogContent>
         <DialogActions>

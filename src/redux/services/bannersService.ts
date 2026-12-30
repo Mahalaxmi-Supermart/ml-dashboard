@@ -12,11 +12,7 @@ function mapDtoToBanner(raw: unknown): Banner {
   const r = isRecord(raw) ? raw : {}
   return {
     id: num(r.id) ?? 0,
-    title: str(r.title) ?? '—',
-    subtitle: str(r.subtitle),
-    button_text: str(r.button_text),
-    image_url: str(r.image_url),
-    background_color: str(r.background_color) ?? '#1E3C72',
+    image_url: str(r.image_url) ?? '',
     category_id: num(r.category_id),
     display_order: num(r.display_order) ?? 1,
     starts_at: str(r.starts_at),
